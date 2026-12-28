@@ -119,7 +119,6 @@ export const createReadableFromValue = (value: any): Readable => {
 
   setImmediate(() => {
     readable.push(value);
-    // eslint-disable-next-line unicorn/prefer-single-call
     readable.push(null);
   });
 

@@ -49,8 +49,8 @@ export const matchConsumerToTopic = new NullState(() => {
       ? findTopicByPath(consumer.path)
       : undefined;
 
-    consumer.topics.value = directMatch
-      ? [directMatch]
-      : findTopicsByWildcardPath(consumer.path);
+    consumer.topics.set(
+      directMatch ? [directMatch] : findTopicsByWildcardPath(consumer.path),
+    );
   }
 });

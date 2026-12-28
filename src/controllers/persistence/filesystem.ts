@@ -106,7 +106,7 @@ export class PersistenceFilesystem extends Persistence {
     if (!existsSync(this._filePath)) return;
 
     const fileStats = await stat(this._filePath);
-    this._lastModified.value = fileStats.mtime;
+    this._lastModified.set(fileStats.mtime);
   }
 
   async remove(): Promise<void> {

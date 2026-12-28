@@ -143,33 +143,35 @@ export const modifyTopic = async (
     }
 
     if (persistence === true && !topic.persistence.value) {
-      topic.persistence.value = (() => {
-        switch (environment.PERSISTENCE_TYPE) {
-          case PersistenceType.MEMORY: {
-            return new PersistenceMemory(expiration);
+      topic.persistence.set(
+        (() => {
+          switch (environment.PERSISTENCE_TYPE) {
+            case PersistenceType.MEMORY: {
+              return new PersistenceMemory(expiration);
+            }
+            case PersistenceType.FILESYSTEM: {
+              return new PersistenceFilesystem(topic.id, expiration);
+            }
+            case PersistenceType.S3: {
+              return new PersistenceS3(topic.id, expiration);
+            }
+            default: {
+              return undefined;
+            }
           }
-          case PersistenceType.FILESYSTEM: {
-            return new PersistenceFilesystem(topic.id, expiration);
-          }
-          case PersistenceType.S3: {
-            return new PersistenceS3(topic.id, expiration);
-          }
-          default: {
-            return undefined;
-          }
-        }
-      })();
+        })(),
+      );
     } else if (persistence === false) {
       const [error] = await safeAsync(topic.persistence.value?.set(undefined));
       if (error) throw error;
 
-      // eslint-disable-next-line require-atomic-updates
-      topic.persistence.value = undefined;
+      topic.persistence.set(undefined);
     }
 
     if (topic.persistence.value && expiration !== undefined) {
-      topic.persistence.value.expiration.value =
-        expiration === 0 ? undefined : expiration;
+      topic.persistence.value.expiration.set(
+        expiration === 0 ? undefined : expiration,
+      );
     }
 
     if (body) {

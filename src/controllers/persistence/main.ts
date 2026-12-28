@@ -41,14 +41,12 @@ export class Persistence {
       );
     }
 
-    this.expiration.value = expiration;
+    this.expiration.set(expiration);
 
-    this._expiresAt.value = this._getExpiration();
-    this.expiration.observe(
-      () => (this._expiresAt.value = this._getExpiration()),
-    );
-    this._lastModified.observe(
-      () => (this._expiresAt.value = this._getExpiration()),
+    this._expiresAt.set(this._getExpiration());
+    this.expiration.observe(() => this._expiresAt.set(this._getExpiration()));
+    this._lastModified.observe(() =>
+      this._expiresAt.set(this._getExpiration()),
     );
 
     logger.info('constructed Persistence');
@@ -71,7 +69,7 @@ export class PersistenceMemory extends Persistence {
   }
 
   private readonly _payload = new Observable<Buffer | undefined>(undefined);
-  // eslint-disable-next-line @typescript-eslint/member-ordering
+
   private _deduplicatedPayload = new ProxyObservable(
     this._payload,
     PersistenceMemory._proxyGet,
@@ -91,9 +89,7 @@ export class PersistenceMemory extends Persistence {
 
   constructor(expiration: z.infer<typeof Expiration>) {
     super(expiration);
-    this._deduplicatedPayload.observe(
-      () => (this._lastModified.value = new Date()),
-    );
+    this._deduplicatedPayload.observe(() => this._lastModified.set(new Date()));
 
     logger.info('constructed PersistenceMemory');
   }
@@ -112,7 +108,7 @@ export class PersistenceMemory extends Persistence {
   }
 
   async set(value: Readable | undefined): Promise<void> {
-    this._deduplicatedPayload.value = value ? await buffer(value) : undefined;
+    this._deduplicatedPayload.set(value ? await buffer(value) : undefined);
   }
 }
 

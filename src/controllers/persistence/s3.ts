@@ -57,7 +57,7 @@ export class PersistenceS3 extends Persistence {
       (await this._s3Client.statObject(this._topicId).catch(() => undefined)) ??
       {};
 
-    this._lastModified.value = lastModified;
+    this._lastModified.set(lastModified);
   }
 
   get stream(): Promise<ReadableStreamWithLength | undefined> {

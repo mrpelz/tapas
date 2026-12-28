@@ -107,7 +107,7 @@ export class Topic {
       );
     }
 
-    this.persistence.value = persistence;
+    this.persistence.set(persistence);
 
     logger.info(
       { id: this.id },

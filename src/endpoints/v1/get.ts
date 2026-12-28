@@ -45,12 +45,13 @@ get.use(validation, async (request, response, next) => {
   const abort = new AbortController();
   request.addListener('aborted', () => abort.abort());
 
-  const [topic, { length, stream } = {}] = await getConsumerPayload(
-    params.path,
-    query.opportunistic,
-    query.type,
-    abort,
-  );
+  const [topic, { length = undefined, stream = undefined } = {}] =
+    await getConsumerPayload(
+      params.path,
+      query.opportunistic,
+      query.type,
+      abort,
+    );
 
   const tee = piggybackReadable(stream);
 

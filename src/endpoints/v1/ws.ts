@@ -91,6 +91,11 @@ ws.use(validation, async (request, response, next) => {
 
   const websocket = await response.accept();
   websocket.addListener('close', () => abort.abort());
+  // without a listener, a malformed frame from a client ends the whole process;
+  // 'ws' closes the connection by itself afterwards
+  websocket.addListener('error', (error) =>
+    logger.warn(error, 'websocket error'),
+  );
 
   const pingSendInterval = setInterval(() => {
     logger.info('sending ping');

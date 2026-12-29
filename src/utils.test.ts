@@ -46,6 +46,23 @@ describe('abortOnLengthExceeeded', () => {
 });
 
 describe('piggybackReadable', () => {
+  test('has the same data as the original', async () => {
+    const readable = createReadableFromValue(Buffer.from('123'));
+    const tees = [piggybackReadable(readable), piggybackReadable(readable)];
+
+    expect(await Promise.all(tees.map((tee) => text(tee as Readable)))).toEqual(
+      ['123', '123'],
+    );
+  });
+
+  test('ends early if the original does', async () => {
+    const readable = createReadableFromValue(Buffer.from('123'));
+    const tee = piggybackReadable(readable) as Readable;
+    readable.destroy();
+
+    await expect(text(tee)).rejects.toThrow('Premature close');
+  });
+
   test('is nothing without an original', () => {
     expect(piggybackReadable()).toBeUndefined();
   });

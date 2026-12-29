@@ -81,7 +81,9 @@ export const piggybackReadable = (
   readable.once('close', () => {
     logger.info('piggybackReadable close');
 
-    tee.destroy();
+    // after the end, there may still be data in 'tee' which nobody has read yet;
+    // it closes by itself when that is done
+    if (!readable.readableEnded) tee.destroy();
   });
   readable.once('error', (error) => {
     logger.error('piggybackReadable error');

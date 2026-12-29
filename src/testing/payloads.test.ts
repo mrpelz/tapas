@@ -1,3 +1,5 @@
+import { setTimeout as sleep } from 'node:timers/promises';
+
 import { describe, expect, test } from '@jest/globals';
 
 import { until, useApp } from './app.js';
@@ -17,6 +19,30 @@ describe.each(['tee', 'store-and-forward'])('with %s', (strategy) => {
     await t.app.request('PUT', 'a', '2');
     expect(await t.getBody('a')).toBe('2');
     expect(await t.getBody('a')).toBe('2');
+  });
+
+  test('payloads can be big', async () => {
+    const payload = 'tapas'.repeat(1_000_000);
+
+    await t.app.request('POST', 'a?persist=true', payload);
+    expect((await t.getBody('a')) === payload).toBe(true);
+  });
+
+  test('slow clients get everything', async () => {
+    const length = 30_000_000;
+    await t.app.request('POST', 'a?persist=true', '.'.repeat(length));
+
+    const { body } = await fetch(`http://${t.app.url}/v1/a`);
+
+    let received = 0;
+    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+    for await (const chunk of body!) {
+      // the application is done with reading the file long before
+      if (received === 0) await sleep(500);
+      received += chunk.length;
+    }
+
+    expect(received).toBe(length);
   });
 
   test('payloads are gone without persistence', async () => {

@@ -90,14 +90,18 @@ export const loadTopicsFile = async (): Promise<void> => {
       topicId,
       [topicPath, contentType, persist, expiration],
     ] of Object.entries(stored)) {
-      addTopic(
-        topicPath,
-        contentType,
-        topicId,
-        persist,
-        expiration || undefined,
-        true,
+      // eslint-disable-next-line no-await-in-loop
+      const [error_] = await safeAsync(
+        addTopic(
+          topicPath,
+          contentType,
+          topicId,
+          persist,
+          expiration || undefined,
+          true,
+        ),
       );
+      if (error_) logger.error(error_);
     }
   } catch (error) {
     logger.error(
@@ -160,13 +164,18 @@ export const restoreState = async (): Promise<void> => {
       topicId,
       [topicPath, contentType, persist, expiration],
     ] of Object.entries(SerializedState.parse(stored))) {
-      addTopic(
-        topicPath,
-        contentType,
-        topicId,
-        persist,
-        expiration || undefined,
+      // e.g. if the topics file has one with the same path by now
+      // eslint-disable-next-line no-await-in-loop
+      const [error_] = await safeAsync(
+        addTopic(
+          topicPath,
+          contentType,
+          topicId,
+          persist,
+          expiration || undefined,
+        ),
       );
+      if (error_) logger.error(error_);
     }
   } catch (error) {
     logger.error(

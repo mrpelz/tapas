@@ -64,6 +64,18 @@ describe('TOPICS_FILE', () => {
     expect(await t.getStatus('POST', 'a/b')).toBe(409);
   });
 
+  test('wins against restored topics with the same path', async () => {
+    await t.app.request('POST', 'a/b?persist=true', '1');
+    await t.app.request('POST', 'c?persist=true', '2');
+    await setTopicsFile();
+
+    expect(await t.getBody('a/b')).toBe('');
+    expect(await t.getStatus('DELETE', 'a/b')).toBe(400);
+    expect(await t.getBody('c')).toBe('2');
+    expect(t.app.getOutput()).toContain('already exists');
+    expect(t.app.getOutput()).not.toContain('"level":60');
+  });
+
   test('has all topics with ALLOW_DYNAMIC_TOPICS=false', async () => {
     await setTopicsFile({ ALLOW_DYNAMIC_TOPICS: 'false' });
 

@@ -164,6 +164,12 @@ export const restoreState = async (): Promise<void> => {
       topicId,
       [topicPath, contentType, persist, expiration],
     ] of Object.entries(SerializedState.parse(stored))) {
+      if (topicPath.length === 0) {
+        // earlier versions added them, but could not use or delete them
+        logger.warn(`not restoring topic '${topicId}' with an empty path`);
+        continue;
+      }
+
       // e.g. if the topics file has one with the same path by now
       // eslint-disable-next-line no-await-in-loop
       const [error_] = await safeAsync(

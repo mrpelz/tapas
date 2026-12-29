@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -212,6 +213,20 @@ describe.each(['filesystem', 's3'])('with %s', (type) => {
 
     const { headers } = await t.app.request('GET', 'a/1');
     expect(headers.get('x-tapas-settings')).toContain('expire=60000');
+  });
+
+  test('topics with an empty path are not restored', async () => {
+    await t.app.request('POST', 'a?persist=true', '1');
+    await t.app.stop();
+    const state = JSON.parse(await getState());
+    await setState(
+      JSON.stringify({ [randomUUID()]: [[], 'text/plain', true, 0], ...state }),
+    );
+    await t.restart();
+
+    expect(await t.getBody('*')).toBe('1');
+    await t.app.stop();
+    expect(JSON.parse(await getState())).toEqual(state);
   });
 
   test('deleted topics are gone after a restart', async () => {

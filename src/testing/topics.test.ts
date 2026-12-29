@@ -24,6 +24,17 @@ describe('POST', () => {
     expect(await t.getStatus('POST', 'a/*')).toBe(400);
   });
 
+  test('does not add empty paths', async () => {
+    await t.app.request('POST', 'a');
+
+    for (const method of ['DELETE', 'GET', 'PATCH', 'POST', 'PUT']) {
+      // eslint-disable-next-line no-await-in-loop
+      expect(await t.getStatus(method, '')).toBe(400);
+    }
+    expect(await t.getStatus('GET', '$/')).toBe(400);
+    await expect(t.app.openWebSocket('')).rejects.toThrow('4');
+  });
+
   test('checks its parameters', async () => {
     expect(await t.getStatus('POST', 'a?contentType=text')).toBe(400);
     expect(await t.getStatus('POST', 'a?expire=0')).toBe(400);

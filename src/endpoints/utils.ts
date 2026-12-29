@@ -18,12 +18,14 @@ import {
 
 const _logger = makeLogger(import.meta.filename);
 
+const isNotEmpty = (path: string[]) => path.length > 0;
+
 export const ParamsNonWildcard = z.object({
-  path: TopicPath,
+  path: TopicPath.refine(isNotEmpty, 'path must not be empty'),
 });
 
 export const ParamsWildcard = z.object({
-  path: ConsumerPath,
+  path: ConsumerPath.refine(isNotEmpty, 'path must not be empty'),
 });
 
 export const PATH = '/{*path}';

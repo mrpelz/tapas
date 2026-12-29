@@ -43,6 +43,10 @@ describe('POST', () => {
     expect(headers.get('x-tapas-topic-id')).toMatch(/^[-\da-f]{36}$/);
     expect(headers.get('x-tapas-topic-path')).toBe('a.b');
 
+    expect(headers.get('last-modified')).toMatch(
+      /^[A-Z][a-z]{2}, \d{2} [A-Z][a-z]{2} \d{4} [\d:]{8} GMT$/,
+    );
+
     const lastModified = new Date(headers.get('last-modified') ?? '');
     const expiresAt = new Date(headers.get('x-tapas-expires-at') ?? '');
     expect(expiresAt.getTime() - lastModified.getTime()).toBe(60_000);

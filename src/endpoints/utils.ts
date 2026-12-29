@@ -67,7 +67,7 @@ export const makeHeaders = (
     const result = {
       'content-type': topic.contentType,
       ...(persistence?.lastModified.value && {
-        'last-modified': persistence?.lastModified.value?.toString(),
+        'last-modified': persistence?.lastModified.value?.toUTCString(),
       }),
       ...(persistence?.expiresAt.value && {
         'x-tapas-expires-at': persistence?.expiresAt.value?.toString(),

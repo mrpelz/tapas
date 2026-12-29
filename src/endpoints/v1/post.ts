@@ -3,7 +3,7 @@ import { Router } from 'express';
 import validate from 'express-zod-safe';
 import z from 'zod';
 
-import { addTopic, removeTopic } from '../../controllers/topic/main.js';
+import { addTopic } from '../../controllers/topic/main.js';
 import {
   ContentType,
   environment,
@@ -72,17 +72,14 @@ post.use(validation, async (request, response, next) => {
     params.path,
     query.contentType,
     undefined,
-    query.persist,
+    // ephemeral topics never persist their payload
+    query.persist && !query.ephemeral,
     query.expire,
     query.ephemeral,
     bodyReadable,
   );
 
   logger.info({ topic });
-
-  if (query.ephemeral) {
-    await removeTopic(topic.path);
-  }
 
   response.set(makeHeaders(topic));
   response.statusCode = 201;

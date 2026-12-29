@@ -1,6 +1,8 @@
+import { readdir } from 'node:fs/promises';
+
 import { describe, expect, test } from '@jest/globals';
 
-import { useApp } from './app.js';
+import { until, useApp } from './app.js';
 
 const t = useApp();
 
@@ -44,6 +46,44 @@ describe('POST', () => {
     const lastModified = new Date(headers.get('last-modified') ?? '');
     const expiresAt = new Date(headers.get('x-tapas-expires-at') ?? '');
     expect(expiresAt.getTime() - lastModified.getTime()).toBe(60_000);
+  });
+});
+
+describe('ephemeral topics', () => {
+  test('publish one payload and are gone', async () => {
+    await t.app.request('POST', 'a/b');
+    const { messages, webSocket } = await t.app.openWebSocket('a/+');
+
+    const location = 'a/c?ephemeral=true&persist=true';
+    expect(await t.getStatus('POST', location, '1')).toBe(201);
+    expect(await t.getStatus('GET', 'a/c')).toBe(404);
+    expect(await t.getStatus('POST', location, '2')).toBe(201);
+    expect(await t.getStatus('GET', 'a/c')).toBe(404);
+
+    await until(() => messages.length === 2);
+    expect(messages).toEqual(['1', '2']);
+    expect(await readdir(t.directory)).toEqual([]);
+
+    webSocket.terminate();
+  });
+
+  test('are gone after an upload which is not completed', async () => {
+    await t.app.sendRaw(
+      [
+        'POST /v1/a?ephemeral=true HTTP/1.1\r\nhost: a\r\ncontent-length: 9\r\n\r\n1',
+      ],
+      true,
+    );
+
+    expect(await t.getStatus('POST', 'a?ephemeral=true', '1')).toBe(201);
+  });
+
+  test('need a payload and do not replace others', async () => {
+    expect(await t.getStatus('POST', 'a?ephemeral=true')).toBe(400);
+
+    await t.app.request('POST', 'a?persist=true', '1');
+    expect(await t.getStatus('POST', 'a?ephemeral=true', '2')).toBe(409);
+    expect(await t.getBody('a')).toBe('1');
   });
 });
 

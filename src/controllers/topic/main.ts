@@ -104,6 +104,14 @@ export const addTopic = async (
 
     if (body) {
       const [error] = await safeAsync(topic.setPayload(body));
+
+      // only ephemeral topics are read-only and have a payload from the start,
+      // which is published now
+      if (isReadOnly) {
+        topics.delete(topic);
+        matchConsumerToTopic.trigger();
+      }
+
       if (error) throw error;
     }
 

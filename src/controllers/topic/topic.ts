@@ -360,6 +360,8 @@ export class Topic {
 
       abortOnLengthExceeeded(stream, length);
       const end = awaitEnd(stream);
+      // awaited below, unless something else fails before
+      end.catch(() => undefined);
 
       // eslint-disable-next-line default-case
       switch (environment.FORWARD_STRATEGY) {

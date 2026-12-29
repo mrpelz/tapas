@@ -1,14 +1,15 @@
+import { randomUUID } from 'node:crypto';
 import { createReadStream, createWriteStream, existsSync } from 'node:fs';
-import { mkdtempDisposable, stat, unlink } from 'node:fs/promises';
+import { mkdtempDisposable, rename, rm, stat, unlink } from 'node:fs/promises';
 import path from 'node:path';
 import { Readable } from 'node:stream';
+import { finished } from 'node:stream/promises';
 
 import { safeAsync } from '@mrpelz/misc-utils/async';
 import z from 'zod';
 
 import { environment, Expiration, PersistenceType } from '../../environment.js';
 import { makeLogger } from '../../logging.js';
-import { awaitEnd } from '../../utils.js';
 import { ReadableStreamWithLength, TopicId } from '../topic/topic.js';
 import { Persistence } from './main.js';
 
@@ -116,10 +117,21 @@ export class PersistenceFilesystem extends Persistence {
 
   async set(value: Readable | undefined): Promise<void> {
     if (value) {
-      const stream = createWriteStream(this._filePath);
+      // the old payload stays until the new one is complete
+      const temporaryPath = `${this._filePath}.${randomUUID()}.tmp`;
+
+      const stream = createWriteStream(temporaryPath, { flush: true });
+      value.once('error', (error) => stream.destroy(error));
       value.pipe(stream, { end: true });
 
-      await awaitEnd(value);
+      try {
+        await finished(stream);
+        await rename(temporaryPath, this._filePath);
+      } catch (error) {
+        await rm(temporaryPath, { force: true });
+
+        throw error;
+      }
     } else {
       await unlink(this._filePath);
     }

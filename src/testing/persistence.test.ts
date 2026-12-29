@@ -1,6 +1,8 @@
+import { mkdir, readdir, rm } from 'node:fs/promises';
+
 import { afterEach, beforeEach, describe, expect, test } from '@jest/globals';
 
-import { useApp } from './app.js';
+import { until, useApp } from './app.js';
 import { S3, startS3 } from './s3.js';
 
 let s3: S3;
@@ -61,5 +63,41 @@ describe.each(['filesystem', 's3'])('with %s', (type) => {
     await t.restart();
 
     expect(await t.getStatus('GET', 'a')).toBe(404);
+  });
+});
+
+describe('files', () => {
+  const t = useApp();
+
+  /** without the state */
+  const getAmount = async () => {
+    const files = await readdir(t.directory);
+
+    return files.filter((file) => file !== 'state.json').length;
+  };
+
+  test('are not changed by an upload which is not completed', async () => {
+    await t.app.request('POST', 'a?persist=true', '1');
+    await t.app.sendRaw(
+      ['PUT /v1/a HTTP/1.1\r\nhost: a\r\ncontent-length: 9\r\n\r\n234'],
+      true,
+    );
+
+    await until(async () => (await getAmount()) === 1);
+    expect(await t.getBody('a')).toBe('1');
+    expect(await t.getStatus('PUT', 'a', '2')).toBe(201);
+    expect(await t.getBody('a')).toBe('2');
+  });
+
+  test('which cannot be written are an error of the request only', async () => {
+    await t.app.request('POST', 'a?persist=true', '1');
+    await rm(t.directory, { recursive: true });
+
+    expect(await t.getStatus('PUT', 'a', '2')).toBe(500);
+
+    await mkdir(t.directory);
+    expect(await t.getStatus('PUT', 'a', '3')).toBe(201);
+    expect(await t.getBody('a')).toBe('3');
+    expect(t.app.getOutput()).not.toContain('"level":60');
   });
 });

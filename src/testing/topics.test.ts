@@ -40,6 +40,10 @@ describe('POST', () => {
     expect(headers.get('x-tapas-settings')).toBe('persist=true, expire=60000');
     expect(headers.get('x-tapas-topic-id')).toMatch(/^[-\da-f]{36}$/);
     expect(headers.get('x-tapas-topic-path')).toBe('a.b');
+
+    const lastModified = new Date(headers.get('last-modified') ?? '');
+    const expiresAt = new Date(headers.get('x-tapas-expires-at') ?? '');
+    expect(expiresAt.getTime() - lastModified.getTime()).toBe(60_000);
   });
 });
 

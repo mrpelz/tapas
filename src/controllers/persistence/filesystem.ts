@@ -104,7 +104,11 @@ export class PersistenceFilesystem extends Persistence {
   }
 
   private async _getLastModified() {
-    if (!existsSync(this._filePath)) return;
+    if (!existsSync(this._filePath)) {
+      this._lastModified.set(undefined);
+
+      return;
+    }
 
     const fileStats = await stat(this._filePath);
     this._lastModified.set(fileStats.mtime);
@@ -133,7 +137,7 @@ export class PersistenceFilesystem extends Persistence {
         throw error;
       }
     } else {
-      await unlink(this._filePath);
+      await rm(this._filePath, { force: true });
     }
 
     await this._getLastModified();

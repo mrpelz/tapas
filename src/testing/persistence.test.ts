@@ -29,6 +29,23 @@ describe.each(['filesystem', 'memory', 's3'])('with %s', (type) => {
     expect(await t.getBody('a')).toBe('');
   });
 
+  test('payloads can be removed if there is none', async () => {
+    await t.app.request('POST', 'a?persist=true');
+
+    expect(await t.getStatus('PUT', 'a')).toBe(201);
+    expect(await t.getStatus('PATCH', 'a?persist=false')).toBe(201);
+    expect(await t.getStatus('PATCH', 'a?persist=true')).toBe(201);
+    expect(await t.getStatus('DELETE', 'a')).toBe(204);
+  });
+
+  test('there is no date without a payload', async () => {
+    await t.app.request('POST', 'a?persist=true&expire=60000', '1');
+
+    const { headers } = await t.app.request('PUT', 'a');
+    expect(headers.has('last-modified')).toBe(false);
+    expect(headers.has('x-tapas-expires-at')).toBe(false);
+  });
+
   test('payloads are not persisted if not asked for', async () => {
     await t.app.request('POST', 'a', '1');
 

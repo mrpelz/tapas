@@ -89,7 +89,9 @@ export class PersistenceMemory extends Persistence {
 
   constructor(expiration: z.infer<typeof Expiration>) {
     super(expiration);
-    this._deduplicatedPayload.observe(() => this._lastModified.set(new Date()));
+    this._deduplicatedPayload.observe((value) =>
+      this._lastModified.set(value ? new Date() : undefined),
+    );
 
     logger.info('constructed PersistenceMemory');
   }

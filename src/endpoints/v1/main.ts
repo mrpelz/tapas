@@ -18,8 +18,9 @@ export const router = new Router({ mergeParams: true });
 router.use('/$', $router);
 
 router.delete(PATH, delete_);
-router.get(PATH, get);
+// Express answers HEAD with 'get', too, whatever comes first
 router.head(PATH, head);
+router.get(PATH, get);
 router.patch(PATH, patch);
 router.post(PATH, post);
 router.put(PATH, put);

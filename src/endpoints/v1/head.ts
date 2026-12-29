@@ -34,7 +34,7 @@ const validation = validate({
   query: Query,
 });
 
-head.use(validation, async (request, response, next) => {
+head.use(validation, async (request, response) => {
   const { params, query } = request;
 
   logger.info({ params, query });
@@ -42,17 +42,22 @@ head.use(validation, async (request, response, next) => {
   const abort = new AbortController();
   request.addListener('aborted', () => abort.abort());
 
-  const [topic] = await getConsumerPayload(
-    params.path,
-    query.opportunistic,
-    query.type,
-    abort,
-  );
+  const [topic, { length = undefined, stream = undefined } = {}] =
+    await getConsumerPayload(
+      params.path,
+      query.opportunistic,
+      query.type,
+      abort,
+    );
+
+  // nobody else reads it to the end, which closes the file
+  stream?.once('error', (error) => logger.warn(error));
+  stream?.resume();
 
   logger.info({ topic });
 
   response.set(makeHeaders(topic));
+  response.setHeader('content-length', length ?? 0);
+  // not followed by 'next', which would go on with 'get'
   response.end();
-
-  return next();
 });

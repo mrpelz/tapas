@@ -86,8 +86,12 @@ describe.each(['tee', 'store-and-forward'])('with %s', (strategy) => {
 
     const { body, headers, status } = await t.app.request('HEAD', 'a');
     expect(status).toBe(200);
+    expect(headers.get('content-length')).toBe('1');
     expect(headers.get('content-type')).toContain('text/plain');
     expect(body).toBe('');
+
+    // the request was handled twice, which failed the second time
+    expect(t.app.getErrors()).toBe('');
   });
 
   test('future waits for the next payload, for everybody', async () => {

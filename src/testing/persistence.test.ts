@@ -144,6 +144,15 @@ describe.each(['filesystem', 's3'])('with %s', (type) => {
     expect(await t.getBody('a')).toBe('');
   });
 
+  test('topics without persistence stay like this after a restart', async () => {
+    const { headers } = await t.app.request('POST', 'a');
+    expect(headers.get('x-tapas-settings')).toBe('persist=false');
+    await t.restart();
+
+    await t.app.request('PUT', 'a', '1');
+    expect(await t.getBody('a')).toBe('');
+  });
+
   test('the state is kept if it cannot be restored', async () => {
     await t.app.request('POST', 'a?persist=true', '1');
     await t.app.stop();

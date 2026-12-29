@@ -74,7 +74,7 @@ export const makeHeaders = (
       }),
       'x-tapas-settings': (() => {
         const params = new URLSearchParams();
-        params.set('persist', JSON.stringify(Boolean(topic.persistence)));
+        params.set('persist', JSON.stringify(Boolean(persistence)));
         if (persistence?.expiration.value) {
           params.set('expire', JSON.stringify(persistence?.expiration.value));
         }

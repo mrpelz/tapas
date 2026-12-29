@@ -202,7 +202,7 @@ const writeState = async (): Promise<void> => {
             [
               topic.path,
               topic.contentType,
-              Boolean(topic.persistence),
+              Boolean(topic.persistence.value),
               topic.persistence.value?.expiration.value ?? 0,
             ],
           ] as const,

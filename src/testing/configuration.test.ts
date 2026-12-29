@@ -85,6 +85,21 @@ describe('options which are turned off are only refused if they are used', () =>
   });
 });
 
+test('LOG_LEVEL', async () => {
+  const getPings = async () => {
+    await t.app.request('POST', 'a');
+    const { webSocket } = await t.app.openWebSocket('a?pingpong=1000');
+    await once(webSocket, 'ping');
+    webSocket.terminate();
+
+    return t.app.getOutput().includes('sending ping');
+  };
+
+  expect(await getPings()).toBe(false);
+  await t.restart({ LOG_LEVEL: 'debug' });
+  expect(await getPings()).toBe(true);
+});
+
 test('exits with 0 after a stop and with 1 after a crash', async () => {
   const port = new URL(`http://${t.app.url}`).port;
 

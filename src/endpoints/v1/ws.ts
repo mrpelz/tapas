@@ -103,7 +103,7 @@ ws.use(validation, async (request, response, next) => {
   );
 
   const pingSendInterval = setInterval(() => {
-    logger.info('sending ping');
+    logger.debug('sending ping');
     websocket.ping();
   }, query.pingpong);
 
@@ -112,7 +112,7 @@ ws.use(validation, async (request, response, next) => {
   pongReceiveTimer.start();
 
   websocket.addListener('pong', () => {
-    logger.info('received pong, restarting connection close timer');
+    logger.debug('received pong, restarting connection close timer');
     pongReceiveTimer.start();
   });
 

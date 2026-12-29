@@ -19,6 +19,7 @@ Use environment variables or an `.env`-file to configure tapas.
 | FALLBACK_CONTENT_TYPE | Define Content-Type used if topic doesn’t define one | string (matching MIME type formatting, i.e. “application/json”) | optional | application/octet-stream |
 | FALLBACK_EXPIRATION | Define payload expiration if not defined by topic | number (positive integer) | optional | — |
 | FORWARD_STRATEGY | Define forward strategy (see below) | enum-string [tee\|store-and-forward] | optional | tee |
+| LOG_LEVEL | Define the least important messages which are logged | enum-string [silent\|fatal\|error\|warn\|info\|debug] | optional | info |
 | PERSISTENCE_TYPE | Define persistence-backend | enum-string [none\|memory\|filesystem\|s3] | optional | filesystem |
 | PING_PONG_INTERVAL | Define WebSocket ping-pong-interval (milliseconds) | number (positive integer) | optional | 5000 |
 | PORT | Define HTTP port | number (positive integer) | optional | 3000 |

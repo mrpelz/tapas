@@ -9,6 +9,7 @@ import { environment } from './environment.js';
 const cwd = process.cwd();
 
 const root = pino({
+  level: environment.LOG_LEVEL,
   // these have everything around them, including payloads and S3 credentials
   serializers: {
     consumer: (consumer?: Consumer) => consumer && { path: consumer.path },

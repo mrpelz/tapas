@@ -22,6 +22,15 @@ export const ContentType = z
     String.raw`must be valid MIME type (e.g. 'application/json')`,
   );
 
+export enum LogLevel {
+  SILENT = 'silent',
+  FATAL = 'fatal',
+  ERROR = 'error',
+  WARN = 'warn',
+  INFO = 'info',
+  DEBUG = 'debug',
+}
+
 export const Expiration = z.coerce.number().int().min(1).optional();
 
 const EnvironmentBase = z.object({
@@ -36,6 +45,8 @@ const EnvironmentBase = z.object({
   FALLBACK_EXPIRATION: Expiration,
 
   FORWARD_STRATEGY: z.enum(ForwardStrategy).default(ForwardStrategy.TEE),
+
+  LOG_LEVEL: z.enum(LogLevel).default(LogLevel.INFO),
 
   PING_PONG_INTERVAL: z.coerce.number().positive().int().default(5000),
 

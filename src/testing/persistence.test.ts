@@ -75,6 +75,28 @@ describe.each(['filesystem', 'memory', 's3'])('with %s', (type) => {
     webSocket.terminate();
   });
 
+  test('payloads can be binary and big', async () => {
+    const payload = 'ä\0'.repeat(500_000);
+
+    await t.app.request('POST', 'a?persist=true', payload);
+    expect((await t.getBody('a')) === payload).toBe(true);
+  });
+
+  test('payloads and credentials are not logged', async () => {
+    await t.app.request('POST', 'a?persist=true', 'payload');
+    await t.app.request('GET', '$/a');
+    const { webSocket } = await t.app.openWebSocket('+');
+    await t.app.request('DELETE', 'a');
+    webSocket.terminate();
+
+    const output = t.app.getOutput();
+    expect(output).toContain('"topic":{"id":');
+    expect(output).not.toContain('payload"');
+    expect(output).not.toContain(JSON.stringify([...Buffer.from('payload')]));
+    expect(output).not.toContain(s3.environment.S3_ACCESS_KEY);
+    expect(output).not.toContain(s3.environment.S3_SECRET_KEY);
+  });
+
   test('payloads can be removed if there is none', async () => {
     await t.app.request('POST', 'a?persist=true');
 

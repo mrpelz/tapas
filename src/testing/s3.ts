@@ -64,12 +64,12 @@ export const startS3 = async (): Promise<S3> => {
     environment: {
       /* eslint-disable @typescript-eslint/naming-convention */
       PERSISTENCE_TYPE: 's3',
-      S3_ACCESS_KEY: 'access',
+      S3_ACCESS_KEY: 'access-key',
       S3_BUCKET: 'bucket',
       S3_ENDPOINT: `http://localhost:${address.port}`,
       S3_PATHSTYLE: 'true',
       S3_REGION: 'region',
-      S3_SECRET_KEY: 'secret',
+      S3_SECRET_KEY: 'secret-key',
       /* eslint-enable @typescript-eslint/naming-convention */
     },
     objects,

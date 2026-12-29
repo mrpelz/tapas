@@ -34,9 +34,11 @@ export const getBodyReadable = <T extends Request<any, any, any, any, any>>(
 ): ReadableStreamWithLength | undefined => {
   const contentLength = request.get('content-length');
 
-  if (!request.readableLength || !contentLength) return undefined;
-  if (request.readableLength && !contentLength) {
-    throw new LengthRequiredError();
+  if (!contentLength) {
+    // only the headers tell if there is a body, it may arrive later than them
+    if (request.get('transfer-encoding')) throw new LengthRequiredError();
+
+    return undefined;
   }
 
   const length = Number.parseInt(contentLength, 10);

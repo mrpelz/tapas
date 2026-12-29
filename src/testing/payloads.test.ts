@@ -45,6 +45,29 @@ describe.each(['tee', 'store-and-forward'])('with %s', (strategy) => {
     expect(received).toBe(length);
   });
 
+  test('payloads can arrive later than the headers', async () => {
+    await t.app.request('POST', 'a?persist=true', '1');
+
+    const response = await t.app.sendRaw([
+      'PUT /v1/a HTTP/1.1\r\nhost: a\r\ncontent-length: 4\r\n\r\n',
+      '23',
+      '45',
+    ]);
+    expect(response).toContain('201');
+    expect(await t.getBody('a')).toBe('2345');
+  });
+
+  test('payloads need a length', async () => {
+    await t.app.request('POST', 'a?persist=true', '1');
+
+    const response = await t.app.sendRaw([
+      'PUT /v1/a HTTP/1.1\r\nhost: a\r\ntransfer-encoding: chunked\r\n\r\n',
+      '1\r\n2\r\n0\r\n\r\n',
+    ]);
+    expect(response).toContain('411');
+    expect(await t.getBody('a')).toBe('1');
+  });
+
   test('payloads are gone without persistence', async () => {
     await t.app.request('POST', 'a', '1');
 

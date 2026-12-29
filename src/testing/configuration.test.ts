@@ -85,6 +85,15 @@ describe('options which are turned off are only refused if they are used', () =>
   });
 });
 
+test('exits with 0 after a stop and with 1 after a crash', async () => {
+  const port = new URL(`http://${t.app.url}`).port;
+
+  await expect(startApp(t.directory, { PORT: port })).rejects.toThrow(
+    /EADDRINUSE.+code '1'/s,
+  );
+  expect(await t.app.stop()).toBe(0);
+}, 15_000);
+
 test('invalid values end the application', async () => {
   await expect(
     startApp(t.directory, { PERSISTENCE_TYPE: 'a' }),

@@ -62,7 +62,7 @@ export const startApp = async (
   directory: string,
   environment: Record<string, string> = {},
 ): Promise<App> => {
-  const port = await getFreePort();
+  const port = Number(environment.PORT ?? (await getFreePort()));
   const url = `localhost:${port}`;
 
   const app = spawn(process.execPath, ['--use_strict', MAIN], {

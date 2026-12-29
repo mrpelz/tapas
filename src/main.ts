@@ -40,7 +40,7 @@ process.on('uncaughtException', async (cause) => {
 
   await sleep(5000);
 
-  exit();
+  exit(1);
 });
 
 process.on('unhandledRejection', async (cause) => {
@@ -57,7 +57,7 @@ process.on('unhandledRejection', async (cause) => {
 
   await sleep(5000);
 
-  exit();
+  exit(1);
 });
 
 const handleSignal = (signal: string) => {

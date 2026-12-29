@@ -1,4 +1,5 @@
-import { mkdir, readdir, rm } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 
 import { afterEach, beforeEach, describe, expect, test } from '@jest/globals';
@@ -101,6 +102,23 @@ describe.each(['filesystem', 'memory', 's3'])('with %s', (type) => {
 describe.each(['filesystem', 's3'])('with %s', (type) => {
   const t = useApp(() => getEnvironment(type));
 
+  const getState = async () =>
+    type === 's3'
+      ? String(s3.objects.get('state.json')?.body)
+      : readFile(path.join(t.directory, 'state.json'), 'utf8');
+
+  const setState = async (state: string) => {
+    if (type === 's3') {
+      s3.objects.set('state.json', {
+        body: Buffer.from(state),
+        lastModified: new Date(),
+      });
+      return;
+    }
+
+    await writeFile(path.join(t.directory, 'state.json'), state);
+  };
+
   test('topics and payloads are still there after a restart', async () => {
     await t.app.request(
       'POST',
@@ -124,6 +142,23 @@ describe.each(['filesystem', 's3'])('with %s', (type) => {
     await t.restart();
 
     expect(await t.getBody('a')).toBe('');
+  });
+
+  test('the state is kept if it cannot be restored', async () => {
+    await t.app.request('POST', 'a?persist=true', '1');
+    await t.app.stop();
+    const state = await getState();
+
+    await setState(`${state}}`);
+    await t.restart();
+    expect(await t.getStatus('GET', 'a')).toBe(404);
+    await t.app.request('POST', 'b?persist=true', '2');
+    await t.app.stop();
+    expect(await getState()).toBe(`${state}}`);
+
+    await setState(state);
+    await t.restart();
+    expect(await t.getBody('a')).toBe('1');
   });
 
   test('deleted topics are gone after a restart', async () => {

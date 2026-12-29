@@ -49,6 +49,9 @@ if (topicsFilePath) {
 
 export const topics = new Set<Topic>();
 
+/** the stored state must not be overwritten before */
+let isRestored = false;
+
 export const findTopicByPath = (
   topicPath: z.infer<typeof TopicPath>,
 ): Topic | undefined => {
@@ -147,6 +150,7 @@ export const restoreState = async (): Promise<void> => {
     if (error) throw error;
 
     if (!stored) {
+      isRestored = true;
       logger.info('restored state is empty');
 
       return;
@@ -167,7 +171,7 @@ export const restoreState = async (): Promise<void> => {
   } catch (error) {
     logger.error(
       new Error(
-        `failed to restore state\n  ${error instanceof Error ? error.message : ''}`,
+        `failed to restore state, it is not saved until the next start\n  ${error instanceof Error ? error.message : ''}`,
         { cause: error },
       ),
     );
@@ -175,10 +179,11 @@ export const restoreState = async (): Promise<void> => {
     return;
   }
 
+  isRestored = true;
   logger.info('restored state');
 };
 
-export const saveSate = async (): Promise<void> => {
+const writeState = async (): Promise<void> => {
   try {
     if (!environment.ALLOW_DYNAMIC_TOPICS) {
       // no need to save state file if dynamic topics are not allowed
@@ -248,4 +253,14 @@ export const saveSate = async (): Promise<void> => {
   }
 
   logger.info('saved state');
+};
+
+export const saveSate = async (): Promise<void> => {
+  if (!isRestored) {
+    logger.info('state was not restored, not saving it');
+
+    return;
+  }
+
+  await writeState();
 };

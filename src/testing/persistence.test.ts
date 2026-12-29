@@ -1,0 +1,65 @@
+import { afterEach, beforeEach, describe, expect, test } from '@jest/globals';
+
+import { useApp } from './app.js';
+import { S3, startS3 } from './s3.js';
+
+let s3: S3;
+beforeEach(async () => {
+  s3 = await startS3();
+});
+afterEach(() => s3.stop());
+
+const getEnvironment = (type: string): Record<string, string> =>
+  // eslint-disable-next-line @typescript-eslint/naming-convention
+  type === 's3' ? s3.environment : { PERSISTENCE_TYPE: type };
+
+describe.each(['filesystem', 'memory', 's3'])('with %s', (type) => {
+  const t = useApp(() => getEnvironment(type));
+
+  test('payloads can be set, read and removed', async () => {
+    await t.app.request('POST', 'a?persist=true', '1');
+    expect(await t.getBody('a')).toBe('1');
+
+    await t.app.request('PUT', 'a', '2');
+    expect(await t.getBody('a')).toBe('2');
+
+    await t.app.request('PUT', 'a');
+    expect(await t.getBody('a')).toBe('');
+  });
+
+  test('payloads are not persisted if not asked for', async () => {
+    await t.app.request('POST', 'a', '1');
+
+    expect(await t.getBody('a')).toBe('');
+    expect(s3.objects.size).toBe(0);
+  });
+});
+
+describe.each(['filesystem', 's3'])('with %s', (type) => {
+  const t = useApp(() => getEnvironment(type));
+
+  test('topics and payloads are still there after a restart', async () => {
+    await t.app.request(
+      'POST',
+      'a/b?persist=true&contentType=text/plain&expire=60000',
+      '1',
+    );
+    await t.app.request('POST', 'c?persist=true');
+    await t.restart();
+
+    const { body, headers } = await t.app.request('GET', 'a/b');
+    expect(body).toBe('1');
+    expect(headers.get('content-type')).toContain('text/plain');
+    expect(headers.get('x-tapas-settings')).toContain('expire=60000');
+    expect(await t.getStatus('GET', 'c')).toBe(200);
+  });
+
+  test('deleted topics are gone after a restart', async () => {
+    await t.app.request('POST', 'a?persist=true', '1');
+    await t.restart();
+    await t.app.request('DELETE', 'a');
+    await t.restart();
+
+    expect(await t.getStatus('GET', 'a')).toBe(404);
+  });
+});

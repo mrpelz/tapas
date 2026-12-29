@@ -1,0 +1,88 @@
+import { describe, expect, test } from '@jest/globals';
+
+import { until, useApp } from './app.js';
+
+describe.each(['tee', 'store-and-forward'])('with %s', (strategy) => {
+  // eslint-disable-next-line @typescript-eslint/naming-convention
+  const t = useApp(() => ({ FORWARD_STRATEGY: strategy }));
+
+  /** until the application knows that somebody is waiting */
+  const waitForRequests = async (amount: number) =>
+    until(() => t.app.getOutput().split('"type":"future').length - 1 >= amount);
+
+  test('payloads can be read after they were set', async () => {
+    await t.app.request('POST', 'a?persist=true', '1');
+    expect(await t.getBody('a')).toBe('1');
+
+    await t.app.request('PUT', 'a', '2');
+    expect(await t.getBody('a')).toBe('2');
+    expect(await t.getBody('a')).toBe('2');
+  });
+
+  test('payloads are gone without persistence', async () => {
+    await t.app.request('POST', 'a', '1');
+
+    expect(await t.getBody('a')).toBe('');
+  });
+
+  test('payloads can be removed', async () => {
+    await t.app.request('POST', 'a?persist=true', '1');
+    await t.app.request('PUT', 'a');
+
+    expect(await t.getBody('a')).toBe('');
+  });
+
+  test('HEAD only has the headers', async () => {
+    await t.app.request('POST', 'a?persist=true&contentType=text/plain', '1');
+
+    const { body, headers, status } = await t.app.request('HEAD', 'a');
+    expect(status).toBe(200);
+    expect(headers.get('content-type')).toContain('text/plain');
+    expect(body).toBe('');
+  });
+
+  test('future waits for the next payload, for everybody', async () => {
+    await t.app.request('POST', 'a?persist=true', '1');
+
+    const futures = [
+      t.getBody('a?type=future'),
+      t.getBody('a?type=future'),
+      t.getBody('+?type=future'),
+    ];
+    await waitForRequests(3);
+    await t.app.request('PUT', 'a', '2');
+
+    expect(await Promise.all(futures)).toEqual(['2', '2', '2']);
+  });
+
+  test('future also gets the removal of a payload, future-non-empty does not', async () => {
+    await t.app.request('POST', 'a?persist=true', '1');
+
+    const future = t.getBody('a?type=future');
+    const futureNonEmpty = t.getBody('a?type=future-non-empty');
+    await waitForRequests(2);
+
+    await t.app.request('PUT', 'a');
+    expect(await future).toBe('');
+
+    await t.app.request('PUT', 'a', '2');
+    expect(await futureNonEmpty).toBe('2');
+  });
+
+  test('non-empty does not wait if there is a payload', async () => {
+    await t.app.request('POST', 'a?persist=true', '1');
+
+    expect(await t.getBody('a?type=non-empty')).toBe('1');
+    expect(await t.getBody('a?type=persisted')).toBe('1');
+  });
+
+  test('opportunistic waits for the topic', async () => {
+    const future = t.getBody('a/b?opportunistic=true&type=future-non-empty');
+    await waitForRequests(1);
+
+    await t.app.request('POST', 'a/c', '1');
+    await t.app.request('POST', 'a/b', '2');
+
+    expect(await future).toBe('2');
+  });
+});

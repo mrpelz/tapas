@@ -16,9 +16,11 @@ export const head = Router({ mergeParams: true });
 const Query = z.object({
   opportunistic: environment.ALLOW_OPPORTUNISTIC_CONNECTIONS
     ? z.stringbool().default(false)
-    : z.never(
-        String.raw`'ALLOW_OPPORTUNISTIC_CONNECTIONS' is false, cannot use opportunistic`,
-      ),
+    : z
+        .never(
+          String.raw`'ALLOW_OPPORTUNISTIC_CONNECTIONS' is false, cannot use opportunistic`,
+        )
+        .optional(),
   type: environment.ALLOW_OPPORTUNISTIC_CONNECTIONS
     ? z.enum(GetPayloadType).default(GetPayloadType.ALL)
     : z

@@ -1,10 +1,11 @@
 /* eslint-disable @typescript-eslint/naming-convention */
+import { once } from 'node:events';
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { describe, expect, test } from '@jest/globals';
 
-import { startApp, useApp } from './app.js';
+import { startApp, until, useApp } from './app.js';
 
 const ID = '3b241101-e2bb-4255-8caf-4136c566a962';
 
@@ -34,6 +35,54 @@ test('STDOUT_PRETTIFY', async () => {
 
   await t.restart({ STDOUT_PRETTIFY: 'true' });
   expect(t.app.getOutput()).not.toContain('{"level"');
+});
+
+describe('options which are turned off are only refused if they are used', () => {
+  test('PERSISTENCE_TYPE=none', async () => {
+    await t.restart({ PERSISTENCE_TYPE: 'none' });
+
+    expect(await t.getStatus('POST', 'a', '1')).toBe(201);
+    expect(await t.getStatus('PATCH', 'a', '1')).toBe(201);
+    expect(await t.getStatus('GET', 'a')).toBe(200);
+    expect(await t.getStatus('POST', 'b?persist=true')).toBe(400);
+    expect(await t.getStatus('POST', 'b?expire=1000')).toBe(400);
+    expect(await t.getStatus('PATCH', 'a?persist=true')).toBe(400);
+  });
+
+  test('ALLOW_EPHEMERAL_TOPICS=false', async () => {
+    await t.restart({ ALLOW_EPHEMERAL_TOPICS: 'false' });
+
+    expect(await t.getStatus('POST', 'a')).toBe(201);
+    expect(await t.getStatus('POST', 'b?ephemeral=true', '1')).toBe(400);
+  });
+
+  test('ALLOW_OPPORTUNISTIC_CONNECTIONS=false', async () => {
+    await t.restart({ ALLOW_OPPORTUNISTIC_CONNECTIONS: 'false' });
+    await t.app.request('POST', 'a?persist=true', '1');
+
+    expect(await t.getStatus('GET', 'a')).toBe(200);
+    expect(await t.getStatus('HEAD', 'a')).toBe(200);
+    expect(await t.getStatus('GET', 'a?opportunistic=true')).toBe(400);
+    expect(await t.getStatus('GET', 'a?type=future')).toBe(400);
+
+    const { messages, webSocket } = await t.app.openWebSocket('a');
+    await until(() => messages.length === 1);
+    webSocket.terminate();
+  });
+
+  test('ALLOW_PING_PONG_CUSTOMIZATION=false', async () => {
+    await t.restart({
+      ALLOW_PING_PONG_CUSTOMIZATION: 'false',
+      PING_PONG_INTERVAL: '100',
+    });
+    await t.app.request('POST', 'a');
+
+    const { webSocket } = await t.app.openWebSocket('a');
+    await once(webSocket, 'ping');
+    webSocket.terminate();
+
+    await expect(t.app.openWebSocket('a?pingpong=1000')).rejects.toThrow('4');
+  });
 });
 
 test('invalid values end the application', async () => {

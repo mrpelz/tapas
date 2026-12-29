@@ -35,9 +35,11 @@ const Query = z.object({
   echo: z.stringbool().default(false),
   opportunistic: environment.ALLOW_OPPORTUNISTIC_CONNECTIONS
     ? z.stringbool().default(false)
-    : z.never(
-        String.raw`'ALLOW_OPPORTUNISTIC_CONNECTIONS' is false, cannot use opportunistic`,
-      ),
+    : z
+        .never(
+          String.raw`'ALLOW_OPPORTUNISTIC_CONNECTIONS' is false, cannot use opportunistic`,
+        )
+        .optional(),
   pingpong: environment.ALLOW_PING_PONG_CUSTOMIZATION
     ? z.coerce
         .number()
@@ -45,7 +47,10 @@ const Query = z.object({
         .int()
         .min(1000)
         .default(environment.PING_PONG_INTERVAL)
-    : z.never().transform(() => environment.PING_PONG_INTERVAL),
+    : z
+        .never()
+        .optional()
+        .transform(() => environment.PING_PONG_INTERVAL),
   type: z
     .enum(GetPayloadType)
     .refine(

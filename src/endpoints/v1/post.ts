@@ -22,25 +22,29 @@ const Query = z.object({
   contentType: ContentType.default(environment.FALLBACK_CONTENT_TYPE),
   ephemeral: environment.ALLOW_EPHEMERAL_TOPICS
     ? z.stringbool().default(false)
-    : z.never(
-        String.raw`'ephemeral' cannot be used if ALLOW_EPHEMERAL_TOPICS is false`,
-      ),
+    : z
+        .never(
+          String.raw`'ephemeral' cannot be used if ALLOW_EPHEMERAL_TOPICS is false`,
+        )
+        .optional(),
   expire:
     /* eslint-disable prettier/prettier */
     // eslint-disable-next-line no-nested-ternary
     environment.PERSISTENCE_TYPE === PersistenceType.NONE
       ? z.never(
           `'expire' cannot be used if PERSISTENCE_TYPE is '${PersistenceType.NONE}'`,
-        )
+        ).optional()
       : (environment.FALLBACK_EXPIRATION === undefined
         ? Expiration
         : Expiration.default(environment.FALLBACK_EXPIRATION)),
     /* eslint-enable prettier/prettier */
   persist:
     environment.PERSISTENCE_TYPE === PersistenceType.NONE
-      ? z.never(
-          `'persist' cannot be used if PERSISTENCE_TYPE is '${PersistenceType.NONE}'`,
-        )
+      ? z
+          .never(
+            `'persist' cannot be used if PERSISTENCE_TYPE is '${PersistenceType.NONE}'`,
+          )
+          .optional()
       : z.stringbool().default(false),
 });
 

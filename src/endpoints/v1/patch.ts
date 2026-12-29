@@ -15,16 +15,20 @@ export const patch = Router({ mergeParams: true });
 const Query = z.object({
   expire:
     environment.PERSISTENCE_TYPE === PersistenceType.NONE
-      ? z.never(
-          `'expire' cannot be used if PERSISTENCE_TYPE is '${PersistenceType.NONE}'`,
-        )
+      ? z
+          .never(
+            `'expire' cannot be used if PERSISTENCE_TYPE is '${PersistenceType.NONE}'`,
+          )
+          .optional()
       : Expiration.optional(),
 
   persist:
     environment.PERSISTENCE_TYPE === PersistenceType.NONE
-      ? z.never(
-          `'persist' cannot be used if PERSISTENCE_TYPE is '${PersistenceType.NONE}'`,
-        )
+      ? z
+          .never(
+            `'persist' cannot be used if PERSISTENCE_TYPE is '${PersistenceType.NONE}'`,
+          )
+          .optional()
       : z.stringbool().optional(),
 });
 

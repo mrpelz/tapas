@@ -171,3 +171,22 @@ describe('files', () => {
     expect(t.app.getOutput()).not.toContain('"level":60');
   });
 });
+
+describe('S3', () => {
+  const t = useApp(() => s3.environment);
+
+  test('errors are errors of the request only', async () => {
+    await t.app.request('POST', 'a?persist=true', '1');
+    s3.setBroken(true);
+
+    expect(await t.getStatus('GET', 'a')).toBe(500);
+    expect(await t.getStatus('PUT', 'a', '2')).toBe(500);
+    const { webSocket } = await t.app.openWebSocket('a');
+
+    s3.setBroken(false);
+    expect(await t.getBody('a')).toBe('1');
+    expect(t.app.getOutput()).not.toContain('"level":60');
+
+    webSocket.terminate();
+  });
+});

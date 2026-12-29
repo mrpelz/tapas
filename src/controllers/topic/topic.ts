@@ -203,7 +203,8 @@ export class Topic {
     let observer: Observer | undefined;
 
     try {
-      const { promise, resolve } = Promise.withResolvers<GetPayloadResult<T>>();
+      const { promise, resolve, reject } =
+        Promise.withResolvers<GetPayloadResult<T>>();
 
       const needsTruthyValueToResolve = [
         GetPayloadType.FUTURE_NON_EMPTY,
@@ -245,7 +246,7 @@ export class Topic {
 
           observer?.remove();
           resolve(value as GetPayloadResult<T>);
-        })();
+        })().catch(reject);
       }
 
       abort?.signal.addEventListener('abort', () => {
@@ -313,7 +314,7 @@ export class Topic {
           if (needsTruthyValueToResolve && !value) return;
 
           state.trigger(value as GetPayloadResult<T>);
-        })();
+        })().catch((error) => logger.error(error));
       }
 
       abort?.signal.addEventListener('abort', () => {

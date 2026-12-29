@@ -115,6 +115,20 @@ export class Topic {
     );
   }
 
+  private async _getPersistedPayload() {
+    const { value: persistence } = this.persistence;
+    await persistence?.loaded;
+
+    if (persistence?.isExpired) {
+      // an upload replaces it anyway
+      if (!this._ready) await persistence.set(undefined);
+
+      return undefined;
+    }
+
+    return persistence?.stream;
+  }
+
   private async _setPayloadEmpty() {
     this._state = undefined;
 
@@ -224,9 +238,7 @@ export class Topic {
         ].includes(type)
       ) {
         (async () => {
-          const { stream } = this.persistence.value ?? {};
-
-          const value = await stream;
+          const value = await this._getPersistedPayload();
 
           if (abort?.signal.aborted) return;
           if (needsTruthyValueToResolve && !value) return;
@@ -293,15 +305,14 @@ export class Topic {
 
       if ([GetPayloadType.ALL, GetPayloadType.NON_EMPTY].includes(type)) {
         (async () => {
-          const { stream } = this.persistence.value ?? {};
-          if (stream) {
-            const value = await stream;
+          if (!this.persistence.value) return;
 
-            if (abort?.signal.aborted) return;
-            if (needsTruthyValueToResolve && !value) return;
+          const value = await this._getPersistedPayload();
 
-            state.trigger(value as GetPayloadResult<T>);
-          }
+          if (abort?.signal.aborted) return;
+          if (needsTruthyValueToResolve && !value) return;
+
+          state.trigger(value as GetPayloadResult<T>);
         })();
       }
 

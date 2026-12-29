@@ -81,7 +81,7 @@ export class PersistenceFilesystem extends Persistence {
       );
     }
 
-    this._getLastModified();
+    this.loaded = this._getLastModified();
 
     logger.info(
       { filePath: this._filePath },

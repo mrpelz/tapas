@@ -1,4 +1,5 @@
 import { mkdir, readdir, rm } from 'node:fs/promises';
+import { setTimeout as sleep } from 'node:timers/promises';
 
 import { afterEach, beforeEach, describe, expect, test } from '@jest/globals';
 
@@ -15,6 +16,9 @@ const getEnvironment = (type: string): Record<string, string> =>
   // eslint-disable-next-line @typescript-eslint/naming-convention
   type === 's3' ? s3.environment : { PERSISTENCE_TYPE: type };
 
+const getExpiresAt = (headers: Headers) =>
+  new Date(headers.get('x-tapas-expires-at') ?? '').getTime();
+
 describe.each(['filesystem', 'memory', 's3'])('with %s', (type) => {
   const t = useApp(() => getEnvironment(type));
 
@@ -27,6 +31,46 @@ describe.each(['filesystem', 'memory', 's3'])('with %s', (type) => {
 
     await t.app.request('PUT', 'a');
     expect(await t.getBody('a')).toBe('');
+  });
+
+  test('payloads expire', async () => {
+    await t.app.request('POST', 'a?persist=true&expire=2000', '1');
+    expect(await t.getBody('a')).toBe('1');
+
+    await until(async () => (await t.getBody('a')) === '', 4000);
+    const { headers } = await t.app.request('GET', 'a');
+    expect(headers.has('x-tapas-expires-at')).toBe(false);
+    expect(s3.objects.size).toBe(0);
+    expect(await readdir(t.directory)).toEqual([]);
+
+    await t.app.request('PUT', 'a', '2');
+    expect(await t.getBody('a')).toBe('2');
+  });
+
+  test('payloads expire later if they are set again', async () => {
+    const { headers: before } = await t.app.request(
+      'POST',
+      'a?persist=true&expire=60000',
+      '1',
+    );
+    // the dates of S3 are in seconds
+    await sleep(1100);
+    const { headers } = await t.app.request('PUT', 'a', '1');
+
+    expect(getExpiresAt(headers)).toBeGreaterThan(getExpiresAt(before));
+  });
+
+  test('expired payloads are not sent to WebSockets', async () => {
+    await t.app.request('POST', 'a?persist=true&expire=1', '1');
+    await sleep(1100);
+
+    const { messages, webSocket } =
+      await t.app.openWebSocket('a?type=non-empty');
+    await t.app.request('PUT', 'a', '2');
+    await until(() => messages.length > 0);
+    expect(messages).toEqual(['2']);
+
+    webSocket.terminate();
   });
 
   test('payloads can be removed if there is none', async () => {
@@ -71,6 +115,15 @@ describe.each(['filesystem', 's3'])('with %s', (type) => {
     expect(headers.get('content-type')).toContain('text/plain');
     expect(headers.get('x-tapas-settings')).toContain('expire=60000');
     expect(await t.getStatus('GET', 'c')).toBe(200);
+  });
+
+  test('payloads also expire while the application is stopped', async () => {
+    await t.app.request('POST', 'a?persist=true&expire=1500', '1');
+    await t.app.stop();
+    await sleep(1500);
+    await t.restart();
+
+    expect(await t.getBody('a')).toBe('');
   });
 
   test('deleted topics are gone after a restart', async () => {

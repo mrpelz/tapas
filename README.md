@@ -113,7 +113,7 @@ Persistences are constructed with:
 * **topicId**  
   used as normalized identifier to store payloads (where needed)  
 * **expiration**  
-  used to define after what time after last modification the payload should be discarded; implementation is backend-specific, i.e. memory-persistence purges the payload directly after a timeout is reached while s3-persistence checks expiration only on next access and deletes the object accordingly  
+  used to define after what time after last modification the payload should be discarded; an expired payload is treated as if it was empty and deleted on next access; memory-persistence additionally purges it directly after the timeout is reached  
   
 ## Consumer  
 

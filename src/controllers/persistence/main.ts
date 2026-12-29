@@ -27,6 +27,9 @@ export class Persistence {
   readonly expiresAt = new ReadOnlyObservable(this._expiresAt);
   readonly lastModified = new ReadOnlyObservable(this._lastModified);
 
+  /** `lastModified` of a payload from before the start is known */
+  loaded: Promise<void> = Promise.resolve();
+
   constructor(expiration: z.infer<typeof Expiration>) {
     try {
       if (environment.PERSISTENCE_TYPE === PersistenceType.NONE) {
@@ -52,6 +55,13 @@ export class Persistence {
     logger.info('constructed Persistence');
   }
 
+  /** the payload is not to be used anymore and can be removed */
+  get isExpired(): boolean {
+    const { value: expiresAt } = this._expiresAt;
+
+    return expiresAt !== undefined && expiresAt.getTime() <= Date.now();
+  }
+
   private _getExpiration() {
     if (!this.expiration.value) return undefined;
     if (!this._lastModified.value) return undefined;
@@ -63,11 +73,15 @@ export class Persistence {
   }
 }
 
+/** `setTimeout` cannot wait longer, about 25 days */
+const MAX_TIMEOUT = 2 ** 31 - 1;
+
 export class PersistenceMemory extends Persistence {
   private static _proxyGet(input: Buffer | undefined) {
     return input;
   }
 
+  private _expirationTimeout?: NodeJS.Timeout;
   private readonly _payload = new Observable<Buffer | undefined>(undefined);
 
   private _deduplicatedPayload = new ProxyObservable(
@@ -89,9 +103,7 @@ export class PersistenceMemory extends Persistence {
 
   constructor(expiration: z.infer<typeof Expiration>) {
     super(expiration);
-    this._deduplicatedPayload.observe((value) =>
-      this._lastModified.set(value ? new Date() : undefined),
-    );
+    this._expiresAt.observe(() => this._startExpiration());
 
     logger.info('constructed PersistenceMemory');
   }
@@ -109,8 +121,32 @@ export class PersistenceMemory extends Persistence {
     })();
   }
 
+  /** removes the payload in time, to free the memory */
+  private _startExpiration() {
+    clearTimeout(this._expirationTimeout);
+
+    const { value: expiresAt } = this._expiresAt;
+    if (!expiresAt) return;
+
+    this._expirationTimeout = setTimeout(
+      () => {
+        if (this.isExpired) {
+          this.set(undefined);
+          return;
+        }
+
+        this._startExpiration();
+      },
+      Math.min(Math.max(expiresAt.getTime() - Date.now(), 0), MAX_TIMEOUT),
+    );
+  }
+
   async set(value: Readable | undefined): Promise<void> {
-    this._deduplicatedPayload.set(value ? await buffer(value) : undefined);
+    const payload = value ? await buffer(value) : undefined;
+
+    this._deduplicatedPayload.set(payload);
+    // also if the payload is the same as before, it is valid for longer now
+    this._lastModified.set(payload ? new Date() : undefined);
   }
 }
 

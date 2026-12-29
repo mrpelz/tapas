@@ -44,7 +44,7 @@ export class PersistenceS3 extends Persistence {
       );
     }
 
-    this._getLastModified();
+    this.loaded = this._getLastModified();
 
     logger.info(
       { topicId: this._topicId },

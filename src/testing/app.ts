@@ -205,8 +205,9 @@ export const useApp = (
 /** waits until `condition` returns something truthy */
 export const until = async (
   condition: () => boolean | Promise<boolean>,
+  timeout = 2000,
 ): Promise<void> => {
-  for (let tries = 0; tries < 100; tries += 1) {
+  for (let time = 0; time < timeout; time += 20) {
     // eslint-disable-next-line no-await-in-loop
     if (await condition()) return;
 

@@ -22,7 +22,7 @@ import { matchConsumerToTopic } from '../consumer/state.js';
 import { PersistenceFilesystem } from '../persistence/filesystem.js';
 import { PersistenceMemory } from '../persistence/main.js';
 import { PersistenceS3 } from '../persistence/s3.js';
-import { findTopicById, findTopicByPath, topics } from './state.js';
+import { findTopicById, findTopicByPath, saveSate, topics } from './state.js';
 import {
   GetPayloadType,
   GetPayloadTypeStreamable,
@@ -102,6 +102,9 @@ export const addTopic = async (
     topics.add(topic);
     matchConsumerToTopic.trigger();
 
+    // not awaited here, the body must be read without a delay
+    const saved = isReadOnly ? undefined : saveSate();
+
     if (body) {
       const [error] = await safeAsync(topic.setPayload(body));
 
@@ -114,6 +117,8 @@ export const addTopic = async (
 
       if (error) throw error;
     }
+
+    await saved;
 
     return topic;
   } catch (error) {
@@ -182,10 +187,14 @@ export const modifyTopic = async (
       );
     }
 
+    const saved = saveSate();
+
     if (body) {
       const [error] = await safeAsync(topic.setPayload(body));
       if (error) throw error;
     }
+
+    await saved;
 
     return topic;
   } catch (error) {
@@ -300,6 +309,8 @@ export const removeTopic = async (
 
     topics.delete(topic);
     matchConsumerToTopic.trigger();
+
+    await saveSate();
 
     return topic;
   } catch (error) {

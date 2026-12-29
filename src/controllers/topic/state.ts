@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { readFile, unlink, writeFile } from 'node:fs/promises';
+import { readFile, rename, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { safeAsync } from '@mrpelz/misc-utils/async';
@@ -220,7 +220,11 @@ const writeState = async (): Promise<void> => {
 
       const [error] = await safeAsync(
         payload
-          ? writeFile(stateFilePath, `${payload}\n`, { encoding: 'utf8' })
+          ? // there is always a complete file, even if the power fails
+            writeFile(`${stateFilePath}.tmp`, `${payload}\n`, {
+              encoding: 'utf8',
+              flush: true,
+            }).then(() => rename(`${stateFilePath}.tmp`, stateFilePath))
           : unlink(stateFilePath),
       );
       if (error) throw error;
@@ -255,6 +259,10 @@ const writeState = async (): Promise<void> => {
   logger.info('saved state');
 };
 
+let lastSave: Promise<void> = Promise.resolve();
+let nextSave: Promise<void> | undefined;
+
+/** one save after the other, resolves when everything until now is saved */
 export const saveSate = async (): Promise<void> => {
   if (!isRestored) {
     logger.info('state was not restored, not saving it');
@@ -262,5 +270,13 @@ export const saveSate = async (): Promise<void> => {
     return;
   }
 
-  await writeState();
+  // one that has not begun yet will include the latest changes
+  nextSave ??= lastSave.then(() => {
+    nextSave = undefined;
+
+    return writeState();
+  });
+  lastSave = nextSave;
+
+  await nextSave;
 };

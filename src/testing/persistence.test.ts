@@ -41,8 +41,9 @@ describe.each(['filesystem', 'memory', 's3'])('with %s', (type) => {
     await until(async () => (await t.getBody('a')) === '', 4000);
     const { headers } = await t.app.request('GET', 'a');
     expect(headers.has('x-tapas-expires-at')).toBe(false);
-    expect(s3.objects.size).toBe(0);
-    expect(await readdir(t.directory)).toEqual([]);
+    expect([...s3.objects.keys(), ...(await readdir(t.directory))]).toEqual(
+      type === 'memory' ? [] : ['state.json'],
+    );
 
     await t.app.request('PUT', 'a', '2');
     expect(await t.getBody('a')).toBe('2');
@@ -95,7 +96,9 @@ describe.each(['filesystem', 'memory', 's3'])('with %s', (type) => {
     await t.app.request('POST', 'a', '1');
 
     expect(await t.getBody('a')).toBe('');
-    expect(s3.objects.size).toBe(0);
+    expect(s3.objects.keys().toArray()).toEqual(
+      type === 's3' ? ['state.json'] : [],
+    );
   });
 });
 
@@ -168,6 +171,25 @@ describe.each(['filesystem', 's3'])('with %s', (type) => {
     await setState(state);
     await t.restart();
     expect(await t.getBody('a')).toBe('1');
+  });
+
+  test('nothing is lost if the application is killed', async () => {
+    const paths = Array.from({ length: 20 }, (_, index) => `a/${index}`);
+    await Promise.all(
+      paths.map((topic) => t.app.request('POST', `${topic}?persist=true`, '1')),
+    );
+    await t.app.request('PATCH', 'a/1?expire=60000');
+    await t.app.request('DELETE', 'a/2');
+    await t.restart({}, 'SIGKILL');
+
+    const statuses = await Promise.all(
+      paths.map((topic) => t.getStatus('GET', topic)),
+    );
+    expect(statuses.filter((status) => status === 200)).toHaveLength(19);
+    expect(statuses[2]).toBe(404);
+
+    const { headers } = await t.app.request('GET', 'a/1');
+    expect(headers.get('x-tapas-settings')).toContain('expire=60000');
   });
 
   test('deleted topics are gone after a restart', async () => {

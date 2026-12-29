@@ -62,7 +62,7 @@ describe('ephemeral topics', () => {
 
     await until(() => messages.length === 2);
     expect(messages).toEqual(['1', '2']);
-    expect(await readdir(t.directory)).toEqual([]);
+    expect(await readdir(t.directory)).toEqual(['state.json']);
 
     webSocket.terminate();
   });

@@ -1820,9 +1820,9 @@
       "license": "MIT"
     },
     "node_modules/@mrpelz/boilerplate-common": {
-      "version": "16.5.4",
-      "resolved": "https://git.i.wurstsalat.cloud/api/v4/projects/111/packages/npm/@mrpelz/boilerplate-common/-/@mrpelz/boilerplate-common-16.5.4.tgz",
-      "integrity": "sha1-xOfK76rbkfPIwtlcDZx9+gfl4Jk=",
+      "version": "16.5.6",
+      "resolved": "https://git.i.wurstsalat.cloud/api/v4/projects/111/packages/npm/@mrpelz/boilerplate-common/-/@mrpelz/boilerplate-common-16.5.6.tgz",
+      "integrity": "sha1-9PPjj3sBrO3ak5hq50r2eIv1lRY=",
       "dependencies": {
         "@commitlint/cli": "21.3.0",
         "@commitlint/config-conventional": "21.3.0",

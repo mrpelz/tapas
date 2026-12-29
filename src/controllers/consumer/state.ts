@@ -29,8 +29,15 @@ const matchWildcardPath = (
     const left = consumerPath.at(i);
     const right = topicPath.at(i);
 
-    if (left === '*') return topicPath.length >= consumerPath.length - 1;
-    if (left !== '+' && left !== right) return false;
+    // everything, or everything below the level before
+    if (left === '*') return i === 0 || topicPath.length > i;
+
+    // 'a*' is 'a' and everything below, '+*' the same for every name
+    const isOpen = left?.endsWith('*');
+    const name = isOpen ? left?.slice(0, -1) : left;
+
+    if (name !== '+' && name !== right) return false;
+    if (isOpen) return topicPath.length > i;
   }
 
   return consumerPath.length === topicPath.length;

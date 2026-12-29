@@ -19,7 +19,6 @@
   ],
   "dependencies": {
     "@bradenmacdonald/s3-lite-client": "1.0.1",
-    "@mrpelz/boilerplate-node": "16.5.6",
     "@mrpelz/misc-utils": "7.36.0",
     "@mrpelz/observable": "7.36.0",
     "express": "5.3.0",
@@ -34,6 +33,7 @@
   },
   "devDependencies": {
     "@asteasolutions/zod-to-openapi": "9.3.0",
+    "@mrpelz/boilerplate-node": "16.5.6",
     "@types/express": "5.0.6",
     "@types/node": "26.6.12",
     "@types/ws": "8.18.2"

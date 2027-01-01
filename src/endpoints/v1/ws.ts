@@ -9,7 +9,7 @@ import {
   getConsumerTopic,
   streamConsumerPayloads,
 } from '../../controllers/consumer/main.js';
-import { GetPayloadType } from '../../controllers/topic/topic.js';
+import { GetPayloadType, TopicPath } from '../../controllers/topic/topic.js';
 import { environment } from '../../environment.js';
 import { makeLogger } from '../../logging.js';
 import {
@@ -18,6 +18,7 @@ import {
   piggybackReadable,
   websocketDataLength,
 } from '../../utils.js';
+import { NotFoundError } from '../error.js';
 import { ParamsWildcard } from '../utils.js';
 
 const logger = makeLogger(import.meta.filename);
@@ -91,6 +92,18 @@ ws.use(validation, async (request, response, next) => {
 
   const isIngesting = query.direction !== WebSocketDirection.EMIT;
   const initialTopic = isIngesting ? getConsumerTopic(params.path) : undefined;
+
+  // other directions are refused by `streamConsumerPayloads` already
+  if (
+    query.direction === WebSocketDirection.INGEST &&
+    !query.opportunistic &&
+    !initialTopic &&
+    TopicPath.safeParse(params.path).success
+  ) {
+    throw new NotFoundError(
+      `topic with path '${params.path.join('.')}' does not exist`,
+    );
+  }
 
   const websocket = await response.accept();
   websocket.addListener('close', () => abort.abort());

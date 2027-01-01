@@ -119,12 +119,18 @@ test('warns about messages to paths with wildcards', async () => {
   webSocket.terminate();
 });
 
-test('is refused if there is no such topic', async () => {
-  const webSocket = new WebSocket(`ws://${t.app.url}/v1/a`);
-  const [error] = await once(webSocket, 'error');
+test.each(['both', 'emit', 'ingest'])(
+  'is refused if there is no such topic (direction=%s)',
+  async (direction) => {
+    const location = `a?direction=${direction}`;
+    await expect(t.app.openWebSocket(location)).rejects.toThrow('404');
 
-  expect(error.message).toContain('404');
-});
+    const { webSocket } = await t.app.openWebSocket(
+      `${location}&opportunistic=true`,
+    );
+    webSocket.terminate();
+  },
+);
 
 test('is closed if a client does not answer to pings', async () => {
   await t.app.request('POST', 'a');

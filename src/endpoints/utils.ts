@@ -23,18 +23,27 @@ const _logger = makeLogger(import.meta.filename);
 const isNotEmpty = (path: string[]) => path.length > 0;
 
 export const ParamsNonWildcard = z.object({
-  path: TopicPath.refine(isNotEmpty, 'path must not be empty'),
+  path: TopicPath.refine(isNotEmpty, 'path must not be empty').meta({
+    description: 'path of a topic, without `*` or `+`',
+  }),
 });
 
 export const ParamsNewTopic = z.object({
-  path: ParamsNonWildcard.shape.path.refine(
-    (path) => !isReservedPath(path),
-    `path must not start with '${RESERVED_LEVEL}'`,
-  ),
+  path: ParamsNonWildcard.shape.path
+    .refine(
+      (path) => !isReservedPath(path),
+      `path must not start with '${RESERVED_LEVEL}'`,
+    )
+    .meta({
+      description: `path of a topic, without \`*\` or \`+\` and not starting with \`${RESERVED_LEVEL}\``,
+    }),
 });
 
 export const ParamsWildcard = z.object({
-  path: ConsumerPath.refine(isNotEmpty, 'path must not be empty'),
+  path: ConsumerPath.refine(isNotEmpty, 'path must not be empty').meta({
+    description:
+      'path of a topic, or of several ones: `+` matches everything on its level, `*` at the end everything below',
+  }),
 });
 
 export const PATH = '/{*path}';

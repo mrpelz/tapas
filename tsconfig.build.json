@@ -2,7 +2,7 @@
   "compilerOptions": {
     "noEmit": false
   },
-  "exclude": ["**/*.test.ts", "src/openapi/**/*", "src/testing/**/*"],
+  "exclude": ["**/*.test.ts", "src/testing/**/*"],
   "extends": "./tsconfig.json",
   "include": ["src/**/*"]
 }

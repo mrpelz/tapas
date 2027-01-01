@@ -11,6 +11,7 @@ Use environment variables or an `.env`-file to configure tapas.
 
 | Variable Name | Description | Type | Required/Optional | Default Value |
 | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- | ----------------- | ------------------------ |
+| ALLOW_API_DOCS | Serve descriptions of the API, see “Endpoints” | stringbool | optional | true |
 | ALLOW_DYNAMIC_TOPICS | Allow dynamic creation/modification/deletion of topics | stringbool | optional | true |
 | ALLOW_EPHEMERAL_TOPICS | Allow ephemeral topics (see below) | stringbool | optional | true |
 | ALLOW_OPPORTUNISTIC_CONNECTIONS | Allow connections that seek to consume topics which do not exist, yet (see below) | stringbool | optional | true |
@@ -171,4 +172,19 @@ Consumer paths would match like this:
   
 ## Endpoints  
 
-\<follows>  
+| Method | Path | Description |
+| --- | --- | --- |
+| GET | /v1/\<path> | get a payload |
+| HEAD | /v1/\<path> | get the headers of a payload |
+| POST | /v1/\<path> | create a topic |
+| PUT | /v1/\<path> | publish a payload |
+| PATCH | /v1/\<path> | change a topic |
+| DELETE | /v1/\<path> | delete a topic |
+| WebSocket | /v1/\<path> | receive and publish payloads |
+| GET | /v1/$/\<path> | get information about a topic or consumer |
+| GET | /openapi.json | OpenAPI document of everything but the WebSocket |
+| GET | /asyncapi.json | AsyncAPI document of the WebSocket |
+
+The last two have all parameters, responses and defaults. They are made by the running application from what it validates requests with, so they only have what its configuration allows. “ALLOW_API_DOCS=false” turns them off.  
+  
+Levels of a path are separated by “/”. “%2F” is a slash within a level.  

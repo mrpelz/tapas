@@ -1,5 +1,13 @@
 /* eslint-disable @typescript-eslint/naming-convention */
+import { createRequire } from 'node:module';
+
 import z from 'zod';
+
+const nodeRequire = createRequire(import.meta.url);
+
+export const { version } = z
+  .object({ version: z.string() })
+  .parse(nodeRequire('../package.json'));
 
 export enum PersistenceType {
   NONE = 'none',
@@ -34,6 +42,7 @@ export enum LogLevel {
 export const Expiration = z.coerce.number().int().min(1).optional();
 
 const EnvironmentBase = z.object({
+  ALLOW_API_DOCS: z.stringbool().default(true),
   ALLOW_DYNAMIC_TOPICS: z.stringbool().default(true),
   ALLOW_EPHEMERAL_TOPICS: z.stringbool().default(true),
   ALLOW_OPPORTUNISTIC_CONNECTIONS: z.stringbool().default(true),

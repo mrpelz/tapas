@@ -1,4 +1,4 @@
-/* eslint-disable new-cap */
+/* eslint-disable @typescript-eslint/naming-convention, new-cap */
 import { Router } from 'express';
 import validate from 'express-zod-safe';
 import z from 'zod';
@@ -11,6 +11,7 @@ import {
   PersistenceType,
 } from '../../environment.js';
 import { makeLogger } from '../../logging.js';
+import { errorContent, payloadErrors, TopicHeaders } from '../docs.js';
 import { BadRequestError, MethodNotAllowedError } from '../error.js';
 import { getBodyReadable, makeHeaders, ParamsNewTopic } from '../utils.js';
 
@@ -19,9 +20,14 @@ const logger = makeLogger(import.meta.filename);
 export const post = Router({ mergeParams: true });
 
 const Query = z.object({
-  contentType: ContentType.default(environment.FALLBACK_CONTENT_TYPE),
+  contentType: ContentType.default(environment.FALLBACK_CONTENT_TYPE).meta({
+    description: 'content type all payloads of the topic are delivered with',
+  }),
   ephemeral: environment.ALLOW_EPHEMERAL_TOPICS
-    ? z.stringbool().default(false)
+    ? z.stringbool().default(false).meta({
+        description:
+          'publish a single payload, which is required then, and delete the topic again',
+      })
     : z
         .never(
           String.raw`'ephemeral' cannot be used if ALLOW_EPHEMERAL_TOPICS is false`,
@@ -29,14 +35,14 @@ const Query = z.object({
         .optional(),
   expire:
     /* eslint-disable prettier/prettier */
-    // eslint-disable-next-line no-nested-ternary
     environment.PERSISTENCE_TYPE === PersistenceType.NONE
       ? z.never(
           `'expire' cannot be used if PERSISTENCE_TYPE is '${PersistenceType.NONE}'`,
         ).optional()
       : (environment.FALLBACK_EXPIRATION === undefined
         ? Expiration
-        : Expiration.default(environment.FALLBACK_EXPIRATION)),
+        : Expiration.default(environment.FALLBACK_EXPIRATION)
+      ).meta({ description: 'ms after which a persisted payload is discarded' }),
     /* eslint-enable prettier/prettier */
   persist:
     environment.PERSISTENCE_TYPE === PersistenceType.NONE
@@ -45,12 +51,29 @@ const Query = z.object({
             `'persist' cannot be used if PERSISTENCE_TYPE is '${PersistenceType.NONE}'`,
           )
           .optional()
-      : z.stringbool().default(false),
+      : z.stringbool().default(false).meta({
+          description:
+            'keep the payload so it is available to those who connect later',
+        }),
 });
 
-const validation = validate({
+export const documentation = {
+  bodyContentType: '*/*',
+  description: 'The body is the first payload, it can be left out.',
   params: ParamsNewTopic,
   query: Query,
+  responses: {
+    201: { description: 'topic was created', headers: TopicHeaders },
+    400: errorContent('invalid path or query parameters'),
+    409: errorContent('there is a topic with this path already'),
+    ...payloadErrors,
+  },
+  summary: 'create a topic',
+};
+
+const validation = validate({
+  params: documentation.params,
+  query: documentation.query,
 });
 
 post.use(validation, async (request, response, next) => {

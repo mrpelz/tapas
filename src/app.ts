@@ -11,6 +11,7 @@ import {
   restoreState,
   saveSate,
 } from './controllers/topic/state.js';
+import { router as docsRouter } from './endpoints/docs.js';
 import { appErrorHandler, validationErrorHandler } from './endpoints/error.js';
 import { router as v1Router } from './endpoints/v1/main.js';
 import { environment } from './environment.js';
@@ -28,6 +29,8 @@ setGlobalOptions({
 
 expressApp.use('/v1', v1Router);
 expressApp.useHTTP('/v1', appErrorHandler);
+
+if (environment.ALLOW_API_DOCS) expressApp.use(docsRouter);
 
 let server: Server | undefined;
 

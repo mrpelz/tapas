@@ -20,6 +20,7 @@ import {
 } from '../../utils.js';
 import { NotFoundError } from '../error.js';
 import { ParamsWildcard } from '../utils.js';
+import { OPPORTUNISTIC } from './get.js';
 
 const logger = makeLogger(import.meta.filename);
 
@@ -32,10 +33,16 @@ export enum WebSocketDirection {
 export const ws = new Router({ mergeParams: true });
 
 const Query = z.object({
-  direction: z.enum(WebSocketDirection).default(WebSocketDirection.BOTH),
-  echo: z.stringbool().default(false),
+  direction: z.enum(WebSocketDirection).default(WebSocketDirection.BOTH).meta({
+    description:
+      '`emit`: only receive payloads; `ingest`: only publish payloads; `both`: both',
+  }),
+  echo: z
+    .stringbool()
+    .default(false)
+    .meta({ description: 'also receive what this connection has published' }),
   opportunistic: environment.ALLOW_OPPORTUNISTIC_CONNECTIONS
-    ? z.stringbool().default(false)
+    ? z.stringbool().default(false).meta({ description: OPPORTUNISTIC })
     : z
         .never(
           String.raw`'ALLOW_OPPORTUNISTIC_CONNECTIONS' is false, cannot use opportunistic`,
@@ -48,22 +55,43 @@ const Query = z.object({
         .int()
         .min(1000)
         .default(environment.PING_PONG_INTERVAL)
+        .meta({ description: 'ms between pings' })
     : z
         .never()
         .optional()
         .transform(() => environment.PING_PONG_INTERVAL),
   type: z
     .enum(GetPayloadType)
-    .refine(
-      (value) => value !== GetPayloadType.PERSISTED,
-      `cannot use 'type=${GetPayloadType.PERSISTED}' with websockets`,
-    )
-    .default(GetPayloadType.ALL),
+    .exclude(['PERSISTED'])
+    .default(GetPayloadType.ALL)
+    .meta({
+      description:
+        '`all`: current and all future payloads; `non-empty`: the same without empty ones; `future`: only future payloads; `future-non-empty`: the same without empty ones',
+    }),
 });
 
-const validation = validate({
+export const documentation = {
   params: ParamsWildcard,
   query: Query,
+  receives: {
+    publish: {
+      contentType: '*/*',
+      description:
+        'payload to be published, ignored if the path has wildcards or if there is no topic with this path',
+    },
+  },
+  sends: {
+    payload: {
+      contentType: '*/*',
+      description: 'payload of a topic which matches the path',
+    },
+  },
+  summary: 'receive and publish payloads',
+};
+
+const validation = validate({
+  params: documentation.params,
+  query: documentation.query,
 });
 
 ws.use(validation, async (request, response, next) => {

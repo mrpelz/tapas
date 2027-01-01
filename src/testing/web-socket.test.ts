@@ -78,6 +78,47 @@ test('can echo, only read and only write', async () => {
   for (const { webSocket } of [echo, emit, ingest]) webSocket.terminate();
 });
 
+test('sets payloads of a topic which is added after connecting', async () => {
+  const { messages, webSocket } = await t.app.openWebSocket(
+    'a?opportunistic=true&type=future-non-empty',
+  );
+  const other = await t.app.openWebSocket(
+    'a?opportunistic=true&type=future-non-empty',
+  );
+
+  webSocket.send('1');
+  await until(() => t.app.getOutput().includes('ignoring message from'));
+
+  for (const payload of ['2', '3']) {
+    // a topic which is deleted and added again is a new one
+    // eslint-disable-next-line no-await-in-loop
+    await t.app.request('POST', 'a?persist=true');
+    webSocket.send(payload);
+    // eslint-disable-next-line no-await-in-loop
+    await until(async () => (await t.getBody('a')) === payload);
+    // eslint-disable-next-line no-await-in-loop
+    await t.app.request('DELETE', 'a');
+  }
+
+  expect(other.messages).toEqual(['2', '3']);
+  expect(messages).toEqual([]);
+
+  webSocket.terminate();
+  other.webSocket.terminate();
+});
+
+test('warns about messages to paths with wildcards', async () => {
+  await t.app.request('POST', 'a/1?persist=true', '1');
+  const { webSocket } = await t.app.openWebSocket('a/+');
+  expect(t.app.getOutput()).not.toContain('ignoring message from');
+
+  webSocket.send('2');
+  await until(() => t.app.getOutput().includes('ignoring message from'));
+  expect(await t.getBody('a/1')).toBe('1');
+
+  webSocket.terminate();
+});
+
 test('is refused if there is no such topic', async () => {
   const webSocket = new WebSocket(`ws://${t.app.url}/v1/a`);
   const [error] = await once(webSocket, 'error');

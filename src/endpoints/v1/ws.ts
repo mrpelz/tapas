@@ -89,10 +89,8 @@ ws.use(validation, async (request, response, next) => {
           abort,
         );
 
-  const ingestTopic =
-    query.direction === WebSocketDirection.EMIT
-      ? undefined
-      : getConsumerTopic(params.path);
+  const isIngesting = query.direction !== WebSocketDirection.EMIT;
+  const initialTopic = isIngesting ? getConsumerTopic(params.path) : undefined;
 
   const websocket = await response.accept();
   websocket.addListener('close', () => abort.abort());
@@ -144,17 +142,31 @@ ws.use(validation, async (request, response, next) => {
     );
   });
 
-  if (ingestTopic) {
-    logger.info({ topic: ingestTopic });
+  if (isIngesting) {
+    logger.info({ topic: initialTopic });
 
     websocket.addListener('message', async (data) => {
+      // opportunistic connections may be there before their topic
+      const topic = query.opportunistic
+        ? getConsumerTopic(params.path)
+        : initialTopic;
+
+      if (!topic) {
+        logger.warn(
+          { path: params.path },
+          `ignoring message from websocket '${params.path.join('.')}', because the path has wildcards or no topic`,
+        );
+
+        return;
+      }
+
       const length = websocketDataLength(data);
       const stream = createReadableFromValue(data);
 
       isEmitting = true;
       const write = length > 0 ? { length, stream } : undefined;
 
-      const [error] = await safeAsync(ingestTopic.setPayload(write));
+      const [error] = await safeAsync(topic.setPayload(write));
       if (error) logger.error(error);
 
       isEmitting = false;

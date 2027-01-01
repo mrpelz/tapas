@@ -55,7 +55,7 @@ Topics are constructed with:
 * **id**  
   used as normalized identifier e.g. in persistence backends  
 * **path**  
-  used to address topic from endpoints  
+  used to address topic from endpoints; cannot start with “$”, which is used for information about topics (“/v1/$/\<path>”)  
 * **content-type**  
   used in “content-type” headers when delivering payloads via HTTP  
 * **persistence**  

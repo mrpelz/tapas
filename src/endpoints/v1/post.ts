@@ -12,7 +12,7 @@ import {
 } from '../../environment.js';
 import { makeLogger } from '../../logging.js';
 import { BadRequestError, MethodNotAllowedError } from '../error.js';
-import { getBodyReadable, makeHeaders, ParamsNonWildcard } from '../utils.js';
+import { getBodyReadable, makeHeaders, ParamsNewTopic } from '../utils.js';
 
 const logger = makeLogger(import.meta.filename);
 
@@ -49,7 +49,7 @@ const Query = z.object({
 });
 
 const validation = validate({
-  params: ParamsNonWildcard,
+  params: ParamsNewTopic,
   query: Query,
 });
 

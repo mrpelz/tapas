@@ -60,6 +60,12 @@ export const TopicPath = z
   )
   .default([]);
 
+/** first level of the information endpoint, a topic could not be read there */
+export const RESERVED_LEVEL = '$';
+
+export const isReservedPath = ([level]: z.infer<typeof TopicPath>): boolean =>
+  level === RESERVED_LEVEL;
+
 export const futurizePayloadType = (
   type: GetPayloadTypeStreamable,
 ): GetPayloadTypeStreamable => {

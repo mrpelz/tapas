@@ -149,6 +149,22 @@ describe('TOPICS_FILE', () => {
     expect(t.app.getOutput()).not.toContain('"level":60');
   });
 
+  test('skips paths which start with `$`', async () => {
+    const file = path.join(t.directory, 'topics.json');
+    await writeFile(
+      file,
+      JSON.stringify({
+        [ID]: [['$', 'a'], 'text/plain', false, 0],
+        'd9428888-122b-4b1e-8c55-0c5b6a5a8f5e': [['b'], 'text/plain', false, 0],
+      }),
+    );
+    await t.restart({ TOPICS_FILE: file });
+
+    expect(await t.getStatus('GET', 'b')).toBe(200);
+    expect(await t.getBody('$/$/a')).toContain('"topic":null');
+    expect(t.app.getOutput()).toContain(`topic '${ID}' must not`);
+  });
+
   test('has all topics with ALLOW_DYNAMIC_TOPICS=false', async () => {
     await setTopicsFile({ ALLOW_DYNAMIC_TOPICS: 'false' });
 

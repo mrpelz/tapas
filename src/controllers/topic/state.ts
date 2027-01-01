@@ -16,7 +16,13 @@ import { makeLogger } from '../../logging.js';
 import { directory } from '../persistence/filesystem.js';
 import { s3client } from '../persistence/s3.js';
 import { addTopic } from './main.js';
-import { type Topic, TopicId, TopicPath } from './topic.js';
+import {
+  isReservedPath,
+  RESERVED_LEVEL,
+  type Topic,
+  TopicId,
+  TopicPath,
+} from './topic.js';
 
 const logger = makeLogger(import.meta.filename);
 
@@ -90,6 +96,15 @@ export const loadTopicsFile = async (): Promise<void> => {
       topicId,
       [topicPath, contentType, persist, expiration],
     ] of Object.entries(stored)) {
+      if (isReservedPath(topicPath)) {
+        logger.error(
+          new Error(
+            `topic '${topicId}' must not have a path starting with '${RESERVED_LEVEL}'`,
+          ),
+        );
+        continue;
+      }
+
       // eslint-disable-next-line no-await-in-loop
       const [error_] = await safeAsync(
         addTopic(

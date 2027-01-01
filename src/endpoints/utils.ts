@@ -4,7 +4,9 @@ import z from 'zod';
 
 import { ConsumerPath } from '../controllers/consumer/consumer.js';
 import {
+  isReservedPath,
   ReadableStreamWithLength,
+  RESERVED_LEVEL,
   type Topic,
   TopicPath,
 } from '../controllers/topic/topic.js';
@@ -22,6 +24,13 @@ const isNotEmpty = (path: string[]) => path.length > 0;
 
 export const ParamsNonWildcard = z.object({
   path: TopicPath.refine(isNotEmpty, 'path must not be empty'),
+});
+
+export const ParamsNewTopic = z.object({
+  path: ParamsNonWildcard.shape.path.refine(
+    (path) => !isReservedPath(path),
+    `path must not start with '${RESERVED_LEVEL}'`,
+  ),
 });
 
 export const ParamsWildcard = z.object({

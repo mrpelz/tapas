@@ -1,4 +1,5 @@
-import { readdir } from 'node:fs/promises';
+import { readdir, writeFile } from 'node:fs/promises';
+import path from 'node:path';
 
 import { describe, expect, test } from '@jest/globals';
 
@@ -22,6 +23,14 @@ describe('POST', () => {
   test('does not add wildcard paths', async () => {
     expect(await t.getStatus('POST', 'a/+')).toBe(400);
     expect(await t.getStatus('POST', 'a/*')).toBe(400);
+  });
+
+  test('does not add paths which start with `$`', async () => {
+    expect(await t.getStatus('POST', '$')).toBe(400);
+    expect(await t.getStatus('POST', '$/a')).toBe(400);
+    expect(await t.getStatus('POST', '%24/a')).toBe(400);
+    expect(await t.getStatus('POST', '$a')).toBe(201);
+    expect(await t.getStatus('POST', 'a/$')).toBe(201);
   });
 
   test('does not add empty paths', async () => {
@@ -177,4 +186,20 @@ test('errors are described in JSON', async () => {
     message: MESSAGE,
     name: 'NotFoundError',
   });
+});
+
+test('restores topics whose path starts with `$`', async () => {
+  const id = '3b241101-e2bb-4255-8caf-4136c566a962';
+
+  // they cannot be added anymore, but there may be old ones
+  await t.app.stop();
+  await writeFile(
+    path.join(t.directory, 'state.json'),
+    JSON.stringify({ [id]: [['$', 'a'], 'text/plain', true, 0] }),
+  );
+  await t.restart();
+
+  expect(await t.getBody('$/$/a')).toContain(id);
+  expect(await t.getStatus('DELETE', '$/a')).toBe(204);
+  expect(await t.getBody('$/$/a')).toContain('"topic":null');
 });

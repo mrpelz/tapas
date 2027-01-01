@@ -19,6 +19,7 @@ type Parameter = {
 };
 
 type Operation = {
+  operationId: string;
   parameters: Parameter[];
   responses: Record<
     string,
@@ -27,6 +28,7 @@ type Operation = {
       headers?: Record<string, { required?: boolean }>;
     }
   >;
+  tags: string[];
 };
 
 type OpenApi = {
@@ -47,7 +49,10 @@ const getOpenApi = () => getDocument<OpenApi>('openapi');
 const getOperations = ({ paths }: OpenApi) =>
   Object.entries(paths)
     .flatMap(([path_, operations]) =>
-      Object.keys(operations).map((method) => `${method} ${path_}`),
+      Object.entries(operations).map(
+        ([method, { operationId, tags }]) =>
+          `${tags} ${operationId}: ${method} ${path_}`,
+      ),
     )
     .toSorted();
 
@@ -74,18 +79,18 @@ describe('openapi.json', () => {
     const document = await getOpenApi();
 
     expect(getOperations(document)).toEqual([
-      'delete /v1/{path}',
-      'get /asyncapi.json',
-      'get /openapi.json',
-      'get /v1/$/{path}',
-      'get /v1/{path}',
-      'head /v1/{path}',
-      'patch /v1/{path}',
-      'post /v1/{path}',
-      'put /v1/{path}',
+      'documentation getAsyncApi: get /asyncapi.json',
+      'documentation getOpenApi: get /openapi.json',
+      'payloads getPayload: get /v1/{path}',
+      'payloads getPayloadHeaders: head /v1/{path}',
+      'payloads publishPayload: put /v1/{path}',
+      'topics changeTopic: patch /v1/{path}',
+      'topics createTopic: post /v1/{path}',
+      'topics deleteTopic: delete /v1/{path}',
+      'topics getInformation: get /v1/$/{path}',
     ]);
-    // nothing is missing or superfluous
-    expect(t.app.getOutput()).not.toContain('registered');
+    // nothing is missing, superfluous or ambiguous
+    expect(t.app.getOutput()).not.toMatch(/registered|described|used as ID/);
 
     const { version } = JSON.parse(
       await readFile(new URL('../../package.json', import.meta.url), 'utf8'),
@@ -177,12 +182,12 @@ describe('openapi.json', () => {
     const document = await getOpenApi();
 
     expect(getOperations(document)).toEqual([
-      'get /asyncapi.json',
-      'get /openapi.json',
-      'get /v1/$/{path}',
-      'get /v1/{path}',
-      'head /v1/{path}',
-      'put /v1/{path}',
+      'documentation getAsyncApi: get /asyncapi.json',
+      'documentation getOpenApi: get /openapi.json',
+      'payloads getPayload: get /v1/{path}',
+      'payloads getPayloadHeaders: head /v1/{path}',
+      'payloads publishPayload: put /v1/{path}',
+      'topics getInformation: get /v1/$/{path}',
     ]);
     expect(getQuery(document.paths[PATH]?.get)).toEqual({
       type: { const: 'all', default: 'all', type: 'string' },
@@ -220,9 +225,10 @@ describe('asyncapi.json', () => {
 
   const getQueryProperties = async () => {
     const { channels } = await getDocument<AsyncApi>('asyncapi');
-    const [channel, ...others] = Object.values(channels);
+    expect(Object.keys(channels)).toEqual(['streamPayloads']);
 
-    expect(others).toHaveLength(0);
+    const [channel] = Object.values(channels);
+
     expect(channel?.address).toBe(PATH);
     expect(Object.keys(channel?.messages ?? {}).toSorted()).toEqual([
       'payload',

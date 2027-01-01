@@ -42,6 +42,8 @@ export const documentation = {
   bodyContentType: '*/*',
   description:
     'Only changes what is given. The body is a new payload, it can be left out.',
+  group: 'topics',
+  id: 'changeTopic',
   params: ParamsNonWildcard,
   query: Query,
   responses: {

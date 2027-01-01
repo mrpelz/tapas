@@ -21,6 +21,8 @@ const Query = z.object({
 
 export const documentation = {
   bodyContentType: '*/*',
+  group: 'payloads',
+  id: 'publishPayload',
   params: ParamsNonWildcard,
   query: Query,
   responses: {

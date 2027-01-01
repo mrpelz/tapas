@@ -12,6 +12,8 @@ const logger = makeLogger(import.meta.filename);
 export const delete_ = Router({ mergeParams: true });
 
 export const documentation = {
+  group: 'topics',
+  id: 'deleteTopic',
   params: ParamsNonWildcard,
   responses: {
     204: { description: 'topic was deleted', headers: TopicHeaders },

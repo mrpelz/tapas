@@ -83,6 +83,8 @@ router.get(PATH_ASYNCAPI, ({ app }, response) => {
   response.json(asyncApi);
 });
 describeRoute(router, 'get', PATH_ASYNCAPI, {
+  group: 'documentation',
+  id: 'getAsyncApi',
   responses: {
     200: {
       description: 'AsyncAPI document',
@@ -102,6 +104,8 @@ router.get(PATH_OPENAPI, ({ app }, response) => {
   response.json(openApi);
 });
 describeRoute(router, 'get', PATH_OPENAPI, {
+  group: 'documentation',
+  id: 'getOpenApi',
   responses: {
     200: {
       description: 'this document',

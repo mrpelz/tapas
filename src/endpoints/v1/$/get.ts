@@ -20,6 +20,8 @@ const logger = makeLogger(import.meta.filename);
 export const get = Router({ mergeParams: true });
 
 export const documentation = {
+  group: 'topics',
+  id: 'getInformation',
   params: ParamsWildcard,
   responses: {
     200: {

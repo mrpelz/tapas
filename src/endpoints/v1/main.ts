@@ -31,6 +31,7 @@ router.ws(PATH, ws);
 describeRoute(router, 'get', PATH, getDocumentation);
 describeRoute(router, 'head', PATH, {
   ...getDocumentation,
+  id: 'getPayloadHeaders',
   summary: 'get the headers of a payload',
 });
 describeRoute(router, 'put', PATH, putDocumentation);

@@ -43,6 +43,8 @@ const Query = z.object({
 
 /** shared with HEAD, which only differs in leaving out the payload */
 export const documentation = {
+  group: 'payloads',
+  id: 'getPayload',
   params: ParamsWildcard,
   query: Query,
   responses: {

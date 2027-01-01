@@ -60,6 +60,8 @@ const Query = z.object({
 export const documentation = {
   bodyContentType: '*/*',
   description: 'The body is the first payload, it can be left out.',
+  group: 'topics',
+  id: 'createTopic',
   params: ParamsNewTopic,
   query: Query,
   responses: {

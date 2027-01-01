@@ -71,6 +71,8 @@ const Query = z.object({
 });
 
 export const documentation = {
+  group: 'payloads',
+  id: 'streamPayloads',
   params: ParamsWildcard,
   query: Query,
   receives: {
